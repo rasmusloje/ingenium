@@ -69,30 +69,38 @@ if (-not (Test-Path $wtPath)) {
 }
 
 # Pre-trust the worktree path in ~/.claude.json so the new window does NOT stall on the
-# "Do you trust this folder?" prompt (a fresh worktree path is untrusted). Best-effort:
+# "Do you trust this folder?" prompt (a fresh worktree path is untrusted). Pure PowerShell
+# so it needs no external runtime and works under pwsh on macOS/Linux too. Best-effort:
 # never fail launch.
-$trustPy = @'
-import json, os, sys
-p = os.path.expanduser("~/.claude.json")
-repo, name = sys.argv[1], sys.argv[2]
-try:
-    d = json.load(open(p, encoding="utf-8"))
-except Exception:
-    sys.exit(0)
-proj = d.setdefault("projects", {})
-base = os.path.join(repo, ".claude", "worktrees", name)
-for k in {base, base.replace("\\", "/"), base.lower(), base.lower().replace("\\", "/")}:
-    proj.setdefault(k, {"allowedTools": [], "mcpServers": {}, "enabledMcpjsonServers": [],
-        "disabledMcpjsonServers": [], "hasTrustDialogAccepted": True,
-        "projectOnboardingSeenCount": 0, "hasCompletedProjectOnboarding": True})
-    proj[k]["hasTrustDialogAccepted"] = True
-tmp = p + ".tmp"
-json.dump(d, open(tmp, "w", encoding="utf-8"), indent=2)
-os.replace(tmp, p)
-'@
 try {
-    $trustPy | python - $Repo $Name
-    Write-Host "Pre-trusted worktree path in ~/.claude.json"
+    $cfg = Join-Path $HOME ".claude.json"
+    if (Test-Path $cfg) {
+        $json = Get-Content -Raw $cfg | ConvertFrom-Json
+        if (-not $json.PSObject.Properties['projects']) {
+            $json | Add-Member -NotePropertyName projects -NotePropertyValue ([pscustomobject]@{}) -Force
+        }
+        # claude.json can key the same Windows path several ways; on macOS it's just the one.
+        $variants = @($wtPath, ($wtPath -replace '\\', '/'), $wtPath.ToLower(),
+                      ($wtPath.ToLower() -replace '\\', '/')) | Select-Object -Unique
+        foreach ($k in $variants) {
+            if (-not $json.projects.PSObject.Properties[$k]) {
+                $json.projects | Add-Member -NotePropertyName $k -NotePropertyValue ([pscustomobject]@{
+                    allowedTools = @(); mcpServers = [pscustomobject]@{}; enabledMcpjsonServers = @()
+                    disabledMcpjsonServers = @(); hasTrustDialogAccepted = $true
+                    projectOnboardingSeenCount = 0; hasCompletedProjectOnboarding = $true
+                }) -Force
+            } else {
+                $json.projects.$k | Add-Member -NotePropertyName hasTrustDialogAccepted -NotePropertyValue $true -Force
+            }
+        }
+        # -Depth 100: ConvertTo-Json defaults to 2 and would flatten the rest of the config.
+        # UTF8Encoding($false): no BOM, which JSON parsers can choke on.
+        $tmp = "$cfg.tmp"
+        [System.IO.File]::WriteAllText($tmp, ($json | ConvertTo-Json -Depth 100),
+            (New-Object System.Text.UTF8Encoding($false)))
+        Move-Item -Force -LiteralPath $tmp -Destination $cfg
+        Write-Host "Pre-trusted worktree path in ~/.claude.json"
+    }
 } catch {
     Write-Host "WARN: could not pre-trust worktree (continuing): $_"
 }
