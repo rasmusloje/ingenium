@@ -5,7 +5,7 @@
     {
       "name": "foundry",
       "description": "Linear-native capture → enrich → fire. Capture ideas/observations into Linear, spec them with superpowers + ponytail + Lavish, then launch a worktree that ships a PR.",
-      "source": { "source": "github", "repo": "rasmusloje/foundry" },
+      "source": { "source": "url", "url": "https://github.com/rasmusloje/foundry.git" },
       "homepage": "https://github.com/rasmusloje/foundry"
     }
   ]
