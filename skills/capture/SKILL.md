@@ -1,0 +1,65 @@
+---
+name: capture
+description: >-
+  Capture a raw thought — an idea, observation, or piece of feedback — straight into
+  Linear as an issue assigned to you and tagged with your auto-labels + one input
+  type. Use whenever the user dumps a thought; says "capture this", "log this", "new
+  idea", "note this", "put this in Linear", "file this", "add to my backlog"; or
+  pastes something they want filed. foundry's front door.
+---
+
+# foundry · capture
+
+Turn a dumped thought into a Linear issue — assigned to you, tagged with your
+auto-labels and one input type — so your whole brain is one Linear filter.
+
+## 1. Load config
+Read `foundry.config`: `LINEAR_TEAM_ID`, `LINEAR_USER_ID`, `AUTO_LABELS`, `TYPES`,
+`STATE_CAPTURED`, `LANGUAGE`. If missing or holding `<placeholders>`, run
+`/foundry:setup` first. Reply in `LANGUAGE`; keep captured content in its language.
+
+## 2. Split & classify
+Split multi-thought dumps. Classify each into exactly one of `TYPES`:
+- **idea** — a direction, or a thing to build/change.
+- **observation** — a fact / something noticed; no action implied yet.
+- **feedback** — someone else's want (a meeting, a user, a call).
+When unsure, default to the least-committed type (observation). Propose; don't make the
+user adjudicate.
+
+## 3. Source
+Record where the thought came from when it isn't your own in-the-moment note. For
+**feedback** a source is **required** — if you can't deduce it (who / where / when),
+**ask**. Store it as a `**Source:** …` line at the top of the description (e.g. "sales
+call w/ Acme, 2026-07-15").
+
+## 4. Dedup — team-wide (the killer step)
+Check the **whole team**, not only your issues: `search` / `list_issues` on the summary.
+Three verdicts:
+- **new** → create.
+- **overlaps an existing item** (yours OR the team's) → surface it, add the new angle as
+  a comment / relation, don't duplicate.
+- **already covered by a bigger planned item** → link to it, don't duplicate — this
+  surfacing ("we've already got this coming") is a main payoff.
+When unsure, show the candidate and let the user choose.
+
+## 5. Ensure labels (idempotent)
+Resolve by NAME via `list_issue_labels`; create missing via `create_issue_label` (team
+`LINEAR_TEAM_ID`): every `AUTO_LABELS`, and the one `TYPES` value (a "Type"-group member
+— exclusive). Setup usually made these already.
+
+## 6. Create the issue
+`save_issue` with:
+- `team`        = `LINEAR_TEAM_ID`
+- `title`       = one tight line — the summary (if you can't, it's two issues).
+- `description` = the raw thought (+ the `Source:` line), in its language.
+- `assignee`    = `LINEAR_USER_ID` — **always you**.
+- `labels`      = [every `AUTO_LABELS` id, + the one type id].
+- `state`       = `STATE_CAPTURED` (Backlog).
+
+## 7. Report
+Identifier + url, type, labels, source. If you deduped, say what you linked to. Nudge:
+enrich it (`/foundry:enrich`) when it's ready to become real.
+
+## Style
+Concise, high-density. Propose the type + one-line title yourself. Confirm before
+writing unless the user said "just file it".

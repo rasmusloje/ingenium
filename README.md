@@ -1,0 +1,45 @@
+# foundry
+
+A Claude Code plugin for everything before and around a coding session — Linear-native,
+and it **runs inside the product repo**. Capture a thought → enrich it into a spec →
+fire a worktree session that ships a PR. Your brain lives in Linear, tagged as yours;
+nothing is locked to one machine, and there's no separate brain folder.
+
+## Pipeline
+
+| Skill | What it does | Linear state | Built on |
+|---|---|---|---|
+| **capture** | thought → issue (one input type + your auto-labels, assigned to you; team-wide dedup; records a source) | → Backlog | Linear MCP |
+| **enrich** | pick the work-kind it turns into, spec it (grounded in the repo), trim it, annotate it; plan saved back to Linear | Backlog → Todo | superpowers · ponytail · [Lavish](https://github.com/kunchenguid/lavish-axi) |
+| **next** | what's ready & unblocked / finishable now / mid-flight / a conflict-free parallel batch | reads Todo · In Progress | Linear MCP |
+| **fire** | worktree → TDD build → PR (refuses blocked issues) | Todo → In Progress → In Review → Done | launcher · superpowers · ponytail |
+
+Three label axes keep it clean: **input type** (`Type` group: idea/observation/feedback
+— the origin), **work kind** (`Bug`/`Feature`/`Improvement` — what it turns into),
+**ownership** (your auto-labels). Dependencies use Linear's native **blocked-by**
+relations — foundry never offers blocked work. **No goals/projects** — that mapping was
+redundant.
+
+## What foundry actually is
+
+A thin **spine** that runs in your product repo. It owns the two integrations nobody
+else does — capturing into Linear and firing a seeded worktree — and **borrows
+everything smart**: superpowers for method, ponytail for restraint, Lavish for human
+review, Linear for the store. foundry just sequences them against an issue.
+
+## Prerequisites
+
+- **Linear MCP** — the store (declared in `.mcp.json`; one-time login). Available to
+  fired worktree sessions too, so they can move states + comment the PR.
+- **[superpowers](https://github.com/obra/superpowers)** — brainstorm → spec → plan → TDD execution.
+- **[ponytail](https://github.com/DietrichGebert/ponytail)** — the laziness counterweight.
+- **[Lavish](https://github.com/kunchenguid/lavish-axi)** — annotate the plan; runs via `npx -y lavish-axi` (needs Node/npx).
+- **PowerShell + git + `claude`** — the launcher; it derives the repo from git.
+
+## Setup & where it lives
+
+foundry installs into the product repo; its `foundry.config` is per-machine and
+gitignored. **First run:** `/foundry:setup` — Linear team, your Linear login (→ user id
+for self-assign), the auto-labels, the `Type` group, the work-kind labels, and the
+state mapping. Run once per machine; your data lives in Linear, so nothing else syncs.
+States map onto your team's workflow.

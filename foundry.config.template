@@ -1,0 +1,19 @@
+# foundry config — run /foundry:setup to fill this, or edit by hand.
+# foundry runs INSIDE the product repo; the launcher derives the repo from git.
+LINEAR_TEAM_ID = <your Linear team id>
+LINEAR_USER    = <your Linear login email>
+LINEAR_USER_ID = <resolved from LINEAR_USER by setup>
+AUTO_LABELS    = <comma-separated labels to stamp on every issue; may be empty>
+LANGUAGE       = en
+
+# Type group — what a captured thought IS (input type; mutually exclusive)
+TYPES          = idea, observation, feedback
+# Work kind — what it turns INTO at enrich (reuse existing team labels)
+WORK_KINDS     = Bug, Feature, Improvement
+
+# Pipeline stage -> Linear workflow state (setup confirms against your team's states)
+STATE_CAPTURED = Backlog
+STATE_READY    = Todo
+STATE_FIRING   = In Progress
+STATE_REVIEW   = In Review
+STATE_DONE     = Done

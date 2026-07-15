@@ -1,0 +1,5 @@
+# transient launch seeds + run scripts
+.fire/
+
+# per-machine config (run /foundry:setup to regenerate on each PC)
+foundry.config
