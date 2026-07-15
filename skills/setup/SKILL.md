@@ -14,6 +14,17 @@ description: >-
 Write `foundry.config` at the product-repo root and prepare your team's Linear
 taxonomy. Run first, once per repo (the config is gitignored; your data lives in Linear).
 
+## 0. Prereqs — the enrich toolchain
+`enrich` renders plans with Lavish and follows superpowers + ponytail, so ensure they're
+present before the Linear steps:
+- **Node/npx** — `node --version`. enrich runs `npx -y lavish-axi`; without Node that
+  half can't run, so flag it.
+- **Lavish** — if `~/.claude/skills/lavish` is absent, install it:
+  `npx -y skills add kunchenguid/lavish-axi --skill lavish -g` (adds `/lavish`; enrich
+  invokes the CLI directly regardless). Takes effect after a session restart.
+- **superpowers + ponytail** — Claude Code plugins; foundry can't auto-install plugins,
+  so if they're missing tell the user to `/plugin install` them.
+
 ## 1. Team
 `list_teams`. One → use it; several → ask which team foundry captures into. Store
 `LINEAR_TEAM_ID`.
