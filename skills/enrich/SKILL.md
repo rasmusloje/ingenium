@@ -14,7 +14,7 @@ A raw captured issue → a signed-off spec → moved to Ready, so `fire` can run
 is where a thought **turns into** a Feature / Bug / Improvement.
 
 ## 1. Load config & the issue
-`foundry.config`: `WORK_KINDS`, `STATE_CAPTURED`, `STATE_READY`, `LANGUAGE`. `get_issue`
+`foundry.config` (at the repo root): `WORK_KINDS`, `STATE_CAPTURED`, `STATE_READY`, `LANGUAGE`. `get_issue`
 — it should be in `STATE_CAPTURED` (Backlog) with an input `Type`. **Keep the Type** —
 it's the origin (a shipped Bug still shows it came from an observation you made). foundry
 runs INSIDE the product repo, so read the relevant code **directly** — no `--add-dir`,

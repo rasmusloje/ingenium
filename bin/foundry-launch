@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# foundry launcher wrapper.
+# Added to PATH when the plugin is enabled, so the `fire` skill can call
+# `foundry-launch` without knowing the plugin's install path. It self-locates
+# launch-session.ps1 relative to itself and hands off to Windows PowerShell.
+set -e
+here="$(cd "$(dirname "$0")" && pwd)"
+ps1="$here/../scripts/launch-session.ps1"
+# Convert to a Windows path so PowerShell resolves it (git-bash /c/... paths don't).
+if command -v cygpath >/dev/null 2>&1; then ps1="$(cygpath -w "$ps1")"; fi
+exec powershell -NoProfile -File "$ps1" "$@"

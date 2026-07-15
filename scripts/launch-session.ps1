@@ -24,16 +24,11 @@ param(
     [string]$FoundryRoot
 )
 
-$cfgRoot = if ($FoundryRoot) { $FoundryRoot } else { Split-Path -Parent $PSScriptRoot }
-. (Join-Path $PSScriptRoot "read-config.ps1")
-$cfg = Get-FoundryConfig -Root $cfgRoot
-# foundry runs inside the product repo — derive it from git (cwd). Config PRODUCT_REPO,
-# if present, is an optional override.
-if (-not $Repo) { $Repo = (git rev-parse --show-toplevel 2>$null) }
-if (-not $Repo) { $Repo = $cfg["PRODUCT_REPO"] }
-
 $ErrorActionPreference = "Stop"
-if (-not $Repo -or -not (Test-Path $Repo)) { throw "Product repo not found — run inside the git repo, or set PRODUCT_REPO." }
+# foundry runs inside the product repo — derive it from git (the current dir is in it).
+if (-not $Repo) { $Repo = (git rev-parse --show-toplevel 2>$null) }
+if (-not $Repo -or -not (Test-Path $Repo)) { throw "Product repo not found — run this inside the git repo." }
+$cfgRoot = if ($FoundryRoot) { $FoundryRoot } else { $Repo }
 
 if ($Resume) {
     $wt = Join-Path $Repo ".claude\worktrees\$Name"

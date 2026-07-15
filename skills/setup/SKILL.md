@@ -11,8 +11,8 @@ description: >-
 
 # foundry · setup
 
-Write `foundry.config` for this machine and prepare your team's Linear taxonomy. Run
-first, once per machine (the config is local; your data lives in Linear).
+Write `foundry.config` at the product-repo root and prepare your team's Linear
+taxonomy. Run first, once per repo (the config is gitignored; your data lives in Linear).
 
 ## 1. Team
 `list_teams`. One → use it; several → ask which team foundry captures into. Store
@@ -54,7 +54,8 @@ Ask the reply `LANGUAGE`. No product-repo path is needed — foundry runs inside
 repo, and the launcher derives it from git.
 
 ## 8. Write it
-Write `foundry.config` (`KEY = value`), then read the values back to confirm. Now
-they're ready: "capture a thought" creates the first issue.
+Write `foundry.config` at the repo root (`KEY = value`); add `foundry.config` and
+`.fire/` to the repo's `.gitignore` so they stay private. Read the values back to
+confirm. Now they're ready: "capture a thought" creates the first issue.
 
 Setup only configures — don't create issues here.

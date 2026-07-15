@@ -14,7 +14,7 @@ Only offer work that's actually runnable — ready **and** unblocked. This is ac
 capture; don't create issues here.
 
 ## 1. Load config
-`LINEAR_USER_ID`, `STATE_READY`, `STATE_FIRING`, `STATE_DONE`, `LANGUAGE`.
+Read `foundry.config` (repo root): `LINEAR_USER_ID`, `STATE_READY`, `STATE_FIRING`, `STATE_DONE`, `LANGUAGE`.
 
 ## 2. Runnable now
 `list_issues` assignee=`LINEAR_USER_ID`, state=`STATE_READY`. **Drop any with an open

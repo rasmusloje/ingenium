@@ -14,8 +14,8 @@ Turn a dumped thought into a Linear issue — assigned to you, tagged with your
 auto-labels and one input type — so your whole brain is one Linear filter.
 
 ## 1. Load config
-Read `foundry.config`: `LINEAR_TEAM_ID`, `LINEAR_USER_ID`, `AUTO_LABELS`, `TYPES`,
-`STATE_CAPTURED`, `LANGUAGE`. If missing or holding `<placeholders>`, run
+Read `foundry.config` from the product-repo root (written by setup): `LINEAR_TEAM_ID`,
+`LINEAR_USER_ID`, `AUTO_LABELS`, `TYPES`, `STATE_CAPTURED`, `LANGUAGE`. If missing or holding `<placeholders>`, run
 `/foundry:setup` first. Reply in `LANGUAGE`; keep captured content in its language.
 
 ## 2. Split & classify

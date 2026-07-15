@@ -36,10 +36,25 @@ review, Linear for the store. foundry just sequences them against an issue.
 - **[Lavish](https://github.com/kunchenguid/lavish-axi)** — annotate the plan; runs via `npx -y lavish-axi` (needs Node/npx).
 - **PowerShell + git + `claude`** — the launcher; it derives the repo from git.
 
-## Setup & where it lives
+## Install — private, one repo
 
-foundry installs into the product repo; its `foundry.config` is per-machine and
-gitignored. **First run:** `/foundry:setup` — Linear team, your Linear login (→ user id
-for self-assign), the auto-labels, the `Type` group, the work-kind labels, and the
-state mapping. Run once per machine; your data lives in Linear, so nothing else syncs.
-States map onto your team's workflow.
+foundry installs **just for you, in one repo**, via Local scope (gitignored, never
+shared). In that repo's `.claude/settings.local.json`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "foundry": { "source": { "source": "github", "repo": "rasmusloje/foundry" } }
+  },
+  "enabledPlugins": { "foundry@foundry": true }
+}
+```
+
+…or interactively: `/plugin marketplace add rasmusloje/foundry` then
+`/plugin install foundry@foundry`.
+
+Then run **`/foundry:setup`** once — Linear team, your Linear login (→ user id for
+self-assign), auto-labels, the `Type` group, work-kind labels, and the state mapping.
+It writes `foundry.config` at the repo root. `foundry.config` and `.fire/` are the only
+local files, both gitignored; your data lives in Linear. States map onto your team's
+workflow.

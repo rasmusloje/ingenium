@@ -18,7 +18,7 @@ NEVER launch without an explicit "fire / launch / kick off / start work" for a
 then ASK. If intent is at all ambiguous, stop and confirm.
 
 ## 1. Load config & the issue — the gate
-Read `foundry.config` (`STATE_READY`, `STATE_FIRING`, `STATE_REVIEW`, `STATE_DONE`).
+Read `foundry.config` from the repo root (`STATE_READY`, `STATE_FIRING`, `STATE_REVIEW`, `STATE_DONE`).
 `get_issue`. **Refuse unless BOTH hold:**
 - state == `STATE_READY` (Todo) with a signed-off plan. Still Backlog → not enriched;
   offer `/foundry:enrich`.
@@ -26,8 +26,8 @@ Read `foundry.config` (`STATE_READY`, `STATE_FIRING`, `STATE_REVIEW`, `STATE_DON
   `STATE_DONE`, refuse and name what it waits on. Blocked work never fires.
 
 ## 2. Compose the seed (self-contained brief)
-Write `<foundry>/.fire/<name>.txt` (`<name>` = slug of the identifier, HIS-123 →
-`his-123`). Include:
+Write the brief to `<repo>/.fire/<name>.txt` (`<name>` = slug of the identifier,
+HIS-123 → `his-123`; `.fire/` is gitignored). Include:
 - identifier + title + description
 - the signed-off plan (read from Linear) + acceptance criteria; for a sub-issue, its
   scope boundary (owns / doesn't / shared contract)
@@ -39,18 +39,19 @@ identifier above.
 
 ## 3. Launch
 ```
-powershell -File <foundry>/scripts/launch-session.ps1 -Name <name> `
-  -SeedFile <foundry>/.fire/<name>.txt
+foundry-launch -Name <name> -SeedFile .fire/<name>.txt
 ```
-It derives the repo from git, pulls the base branch, creates + pre-trusts the worktree,
-and opens a new Claude window on the brief. The session builds and opens a PR.
+`foundry-launch` is on PATH when the plugin is enabled (it wraps the bundled launcher,
+so the skill needn't know the plugin's install path). It derives the repo from git,
+pulls the base branch, creates + pre-trusts the worktree, and opens a new Claude window
+on the brief. The session builds and opens a PR.
 
 ## 4. Mark it firing
 Move the issue `STATE_READY` → `STATE_FIRING` (Todo → In Progress) and comment the
 worktree + branch (`worktree-<name>`).
 
 ## Resume
-`launch-session.ps1 -Name <name> -Resume` (runs `claude --continue` in that worktree).
+`foundry-launch -Name <name> -Resume` (runs `claude --continue` in that worktree).
 `next` lists what's mid-flight.
 
 ## Parallel
