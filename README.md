@@ -11,7 +11,8 @@ nothing is locked to one machine, and there's no separate brain folder.
 |---|---|---|---|
 | **capture** | thought → issue (one input type + your auto-labels, assigned to you; team-wide dedup; records a source) | → Backlog | Linear MCP |
 | **enrich** | pick the work-kind it turns into, spec it (grounded in the repo), trim it, annotate it; plan saved back to Linear | Backlog → Todo | superpowers · ponytail · [Lavish](https://github.com/kunchenguid/lavish-axi) |
-| **next** | what's ready & unblocked / finishable now / mid-flight / a conflict-free parallel batch | reads Todo · In Progress | Linear MCP |
+| **next** | the narrow read — what's ready & unblocked / finishable now / mid-flight / a conflict-free parallel batch | reads Todo · In Progress | Linear MCP |
+| **list** | the wide read — your whole foundry set grouped by stage, or the raw backlog (mine + unassigned) to adopt | reads all states | Linear MCP |
 | **fire** | worktree → TDD build → PR (refuses blocked issues) | Todo → In Progress → In Review → Done | launcher · superpowers · ponytail |
 
 Three label axes keep it clean: **input type** (`Foundry Type` group: Idea/Observation/Feedback

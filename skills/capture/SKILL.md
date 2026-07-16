@@ -3,9 +3,11 @@ name: capture
 description: >-
   Capture a raw thought — an idea, observation, or piece of feedback — straight into
   Linear as an issue assigned to you and tagged with your auto-labels + one input
-  type. Use whenever the user dumps a thought; says "capture this", "log this", "new
-  idea", "note this", "put this in Linear", "file this", "add to my backlog"; or
-  pastes something they want filed. foundry's front door.
+  type. Use whenever the user dumps a thought; names an input type — "I have an idea",
+  "an observation", "got some feedback", or a bare "idea"/"observation"/"feedback"
+  followed by the thought; says "capture this", "log this", "new idea", "note this",
+  "put this in Linear", "file this", "add to my backlog"; or pastes something they want
+  filed. foundry's front door.
 ---
 
 # foundry · capture
