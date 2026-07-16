@@ -14,7 +14,7 @@ nothing is locked to one machine, and there's no separate brain folder.
 | **next** | what's ready & unblocked / finishable now / mid-flight / a conflict-free parallel batch | reads Todo · In Progress | Linear MCP |
 | **fire** | worktree → TDD build → PR (refuses blocked issues) | Todo → In Progress → In Review → Done | launcher · superpowers · ponytail |
 
-Three label axes keep it clean: **input type** (`Type` group: idea/observation/feedback
+Three label axes keep it clean: **input type** (`Foundry Type` group: Idea/Observation/Feedback
 — the origin), **work kind** (`Bug`/`Feature`/`Improvement` — what it turns into),
 **ownership** (your auto-labels). Dependencies use Linear's native **blocked-by**
 relations — foundry never offers blocked work. **No goals/projects** — that mapping was
@@ -54,7 +54,7 @@ shared). In that repo's `.claude/settings.local.json`:
 `/plugin install foundry@foundry`.
 
 Then run **`/foundry:setup`** once — Linear team, your Linear login (→ user id for
-self-assign), auto-labels, the `Type` group, work-kind labels, and the state mapping.
+self-assign), auto-labels, the `Foundry Type` group, work-kind labels, and the state mapping.
 It writes `foundry.config` at the repo root. `foundry.config` and `.fire/` are the only
 local files, both gitignored; your data lives in Linear. States map onto your team's
 workflow.

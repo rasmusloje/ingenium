@@ -39,11 +39,11 @@ Ask which labels to stamp on ALL foundry issues — usually one personal tag (e.
 `@rasmus`); "none" is allowed. Resolve each via `list_issue_labels`; create missing
 ones (`create_issue_label`, team scope) after confirming. Store `AUTO_LABELS`.
 
-## 4. Type group — what a thought IS
-Offer a mutually-exclusive input-type group. Default members: `idea`, `observation`,
-`feedback`. Create idempotently:
-- group: `create_issue_label(name="Type", isGroup=true, teamId=…)` if absent;
-- members: `create_issue_label(name=<t>, parent="Type", teamId=…, color=…)`.
+## 4. Foundry Type group — what a thought IS
+Offer a mutually-exclusive input-type group. Default members: `Idea`, `Observation`,
+`Feedback`. Create idempotently:
+- group: `create_issue_label(name="Foundry Type", isGroup=true, teamId=…)` if absent;
+- members: `create_issue_label(name=<t>, parent="Foundry Type", teamId=…, color=…)`.
 Store the members in `TYPES`.
 
 ## 5. Work kinds — what it turns INTO

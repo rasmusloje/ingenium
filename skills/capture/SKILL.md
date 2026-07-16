@@ -20,15 +20,15 @@ Read `foundry.config` from the product-repo root (written by setup): `LINEAR_TEA
 
 ## 2. Split & classify
 Split multi-thought dumps. Classify each into exactly one of `TYPES`:
-- **idea** — a direction, or a thing to build/change.
-- **observation** — a fact / something noticed; no action implied yet.
-- **feedback** — someone else's want (a meeting, a user, a call).
-When unsure, default to the least-committed type (observation). Propose; don't make the
+- **Idea** — a direction, or a thing to build/change.
+- **Observation** — a fact / something noticed; no action implied yet.
+- **Feedback** — someone else's want (a meeting, a user, a call).
+When unsure, default to the least-committed type (Observation). Propose; don't make the
 user adjudicate.
 
 ## 3. Source
 Record where the thought came from when it isn't your own in-the-moment note. For
-**feedback** a source is **required** — if you can't deduce it (who / where / when),
+**Feedback** a source is **required** — if you can't deduce it (who / where / when),
 **ask**. Store it as a `**Source:** …` line at the top of the description (e.g. "sales
 call w/ Acme, 2026-07-15").
 
@@ -44,7 +44,7 @@ When unsure, show the candidate and let the user choose.
 
 ## 5. Ensure labels (idempotent)
 Resolve by NAME via `list_issue_labels`; create missing via `create_issue_label` (team
-`LINEAR_TEAM_ID`): every `AUTO_LABELS`, and the one `TYPES` value (a "Type"-group member
+`LINEAR_TEAM_ID`): every `AUTO_LABELS`, and the one `TYPES` value (a "Foundry Type"-group member
 — exclusive). Setup usually made these already.
 
 ## 6. Create the issue

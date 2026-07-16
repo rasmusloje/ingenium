@@ -6,8 +6,8 @@ LINEAR_USER_ID = <resolved from LINEAR_USER by setup>
 AUTO_LABELS    = <comma-separated labels to stamp on every issue; may be empty>
 LANGUAGE       = en
 
-# Type group — what a captured thought IS (input type; mutually exclusive)
-TYPES          = idea, observation, feedback
+# Foundry Type group — what a captured thought IS (input type; mutually exclusive)
+TYPES          = Idea, Observation, Feedback
 # Work kind — what it turns INTO at enrich (reuse existing team labels)
 WORK_KINDS     = Bug, Feature, Improvement
 
