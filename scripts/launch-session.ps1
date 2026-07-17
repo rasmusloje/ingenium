@@ -27,7 +27,7 @@ param(
 $ErrorActionPreference = "Stop"
 # foundry runs inside the product repo — derive it from git (the current dir is in it).
 if (-not $Repo) { $Repo = (git rev-parse --show-toplevel 2>$null) }
-if (-not $Repo -or -not (Test-Path $Repo)) { throw "Product repo not found — run this inside the git repo." }
+if (-not $Repo -or -not (Test-Path $Repo)) { throw "Product repo not found - run this inside the git repo." }
 $cfgRoot = if ($FoundryRoot) { $FoundryRoot } else { $Repo }
 
 if ($Resume) {

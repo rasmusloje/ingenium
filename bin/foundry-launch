@@ -8,4 +8,8 @@ here="$(cd "$(dirname "$0")" && pwd)"
 ps1="$here/../scripts/launch-session.ps1"
 # Convert to a Windows path so PowerShell resolves it (git-bash /c/... paths don't).
 if command -v cygpath >/dev/null 2>&1; then ps1="$(cygpath -w "$ps1")"; fi
-exec powershell -NoProfile -File "$ps1" "$@"
+# Prefer pwsh (PowerShell 7): it reads this BOM-less UTF-8 script as UTF-8. Windows
+# PowerShell 5.1 reads it as ANSI and corrupts non-ASCII chars (e.g. the em-dash on
+# line 30) into parse errors. Fall back to powershell only if pwsh isn't installed.
+if command -v pwsh >/dev/null 2>&1; then pshost=pwsh; else pshost=powershell; fi
+exec "$pshost" -NoProfile -File "$ps1" "$@"
