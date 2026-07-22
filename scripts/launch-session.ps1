@@ -75,22 +75,23 @@ if (-not (Test-Path $wtPath)) {
 try {
     $cfg = Join-Path $HOME ".claude.json"
     if (Test-Path $cfg) {
-        $json = Get-Content -Raw $cfg | ConvertFrom-Json
-        if (-not $json.PSObject.Properties['projects']) {
-            $json | Add-Member -NotePropertyName projects -NotePropertyValue ([pscustomobject]@{}) -Force
-        }
+        # -AsHashTable: plain ConvertFrom-Json refuses JSON whose keys differ only in
+        # casing (real-world claude.json: 'C:/projects/x' vs 'C:/Projects/x'). pwsh-only
+        # parameter; on the 5.1 fallback this throws into the catch = same best-effort skip.
+        $json = Get-Content -Raw $cfg | ConvertFrom-Json -AsHashTable
+        if (-not $json.ContainsKey('projects')) { $json['projects'] = @{} }
         # claude.json can key the same Windows path several ways; on macOS it's just the one.
         $variants = @($wtPath, ($wtPath -replace '\\', '/'), $wtPath.ToLower(),
                       ($wtPath.ToLower() -replace '\\', '/')) | Select-Object -Unique
         foreach ($k in $variants) {
-            if (-not $json.projects.PSObject.Properties[$k]) {
-                $json.projects | Add-Member -NotePropertyName $k -NotePropertyValue ([pscustomobject]@{
-                    allowedTools = @(); mcpServers = [pscustomobject]@{}; enabledMcpjsonServers = @()
+            if (-not $json.projects.ContainsKey($k)) {
+                $json.projects[$k] = @{
+                    allowedTools = @(); mcpServers = @{}; enabledMcpjsonServers = @()
                     disabledMcpjsonServers = @(); hasTrustDialogAccepted = $true
                     projectOnboardingSeenCount = 0; hasCompletedProjectOnboarding = $true
-                }) -Force
+                }
             } else {
-                $json.projects.$k | Add-Member -NotePropertyName hasTrustDialogAccepted -NotePropertyValue $true -Force
+                $json.projects[$k]['hasTrustDialogAccepted'] = $true
             }
         }
         # -Depth 100: ConvertTo-Json defaults to 2 and would flatten the rest of the config.
