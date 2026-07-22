@@ -34,7 +34,8 @@ if ($Resume) {
     $wt = Join-Path $Repo ".claude\worktrees\$Name"
     if (-not (Test-Path $wt)) { throw "Worktree not found: $wt" }
     $cmd = if ($SessionId) { "claude --resume '$SessionId'" } else { "claude --continue" }
-    Start-Process powershell -ArgumentList '-NoExit','-NoProfile','-Command', "Set-Location '$wt'; $cmd"
+    $envFix = "Remove-Item Env:CLAUDE_CODE_CHILD_SESSION -ErrorAction SilentlyContinue; `$env:CLAUDE_CODE_FORCE_SESSION_PERSISTENCE = '1'"
+    Start-Process powershell -ArgumentList '-NoExit','-NoProfile','-Command', "Set-Location '$wt'; $envFix; $cmd"
     Write-Host "Resumed Claude Code in worktree '$Name'."
     return
 }
@@ -138,6 +139,10 @@ $bootstrap = "Your complete task brief is in the file $seedComposed - read that 
 $launcher = Join-Path $fireDir "run-$Name.ps1"
 @"
 Set-Location '$wtPath'
+# Fired from inside a Claude session: strip the inherited child-session marker so the
+# new instance is a normal top-level session (transcript saving + user settings).
+Remove-Item Env:CLAUDE_CODE_CHILD_SESSION -ErrorAction SilentlyContinue
+`$env:CLAUDE_CODE_FORCE_SESSION_PERSISTENCE = '1'
 & claude --name '$Name' -- '$bootstrap'
 "@ | Set-Content -Path $launcher -Encoding utf8
 
