@@ -30,11 +30,21 @@ if (-not $Repo) { $Repo = (git rev-parse --show-toplevel 2>$null) }
 if (-not $Repo -or -not (Test-Path $Repo)) { throw "Product repo not found - run this inside the git repo." }
 $cfgRoot = if ($FoundryRoot) { $FoundryRoot } else { $Repo }
 
+# This launcher is normally invoked from INSIDE a Claude Code session (the `fire` skill runs
+# it through a tool subprocess), and Claude Code exports CLAUDE_CODE_CHILD_SESSION=1 into
+# those subprocesses. Start-Process inherits the environment, so without this the new window
+# boots believing it is a nested child session and silently turns transcript saving OFF —
+# which then breaks `claude --continue` and /resume for the very session we just launched.
+# Scrub the marker and force persistence in the spawned shell, before claude starts.
+$script:ClearChildMarker =
+    "Remove-Item Env:CLAUDE_CODE_CHILD_SESSION -ErrorAction SilentlyContinue; " +
+    "`$env:CLAUDE_CODE_FORCE_SESSION_PERSISTENCE = '1'"
+
 if ($Resume) {
     $wt = Join-Path $Repo ".claude\worktrees\$Name"
     if (-not (Test-Path $wt)) { throw "Worktree not found: $wt" }
     $cmd = if ($SessionId) { "claude --resume '$SessionId'" } else { "claude --continue" }
-    Start-Process powershell -ArgumentList '-NoExit','-NoProfile','-Command', "Set-Location '$wt'; $cmd"
+    Start-Process powershell -ArgumentList '-NoExit','-NoProfile','-Command', "$script:ClearChildMarker; Set-Location '$wt'; $cmd"
     Write-Host "Resumed Claude Code in worktree '$Name'."
     return
 }
@@ -137,6 +147,7 @@ $seedComposed = Join-Path $fireDir "seed-$Name.txt"
 $bootstrap = "Your complete task brief is in the file $seedComposed - read that ENTIRE file now (it is your first message and your full brief), then get started. Do not ask me to paste it."
 $launcher = Join-Path $fireDir "run-$Name.ps1"
 @"
+$script:ClearChildMarker
 Set-Location '$wtPath'
 & claude --name '$Name' -- '$bootstrap'
 "@ | Set-Content -Path $launcher -Encoding utf8
