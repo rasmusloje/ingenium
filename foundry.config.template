@@ -17,3 +17,7 @@ STATE_READY    = Todo
 STATE_FIRING   = In Progress
 STATE_REVIEW   = In Review
 STATE_DONE     = Done
+
+# foundry:list — optional widening of the wide read (both default false)
+LIST_INCLUDE_ASSIGNED_TO_ME = false   # also show every issue assigned to you, not just labelled ones
+LIST_CYCLE_UNASSIGNED_TABLE = false   # add a separate table of unassigned issues in the active cycle
