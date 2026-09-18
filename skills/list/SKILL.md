@@ -39,7 +39,8 @@ would adopt them.
 Group by pipeline stage in order — **Captured / Ready / Firing / Review / Done** — count per
 group; within a group sort by estimate (smallest first). Per issue: identifier · title ·
 Foundry Type (if any) · work kind (if any) · estimate. The move each stage implies:
-- **Captured** → `enrich` it.
+- **Captured** → `enrich` it — optionally `explore` it first if UI/UX or the approach is
+  still open (no `**Design:**` link yet).
 - **Ready** → `fire` it (or ask `next` for the best one).
 - **Firing** → resume / check its PR.
 - **Review / Done** → informational. **Done** (and Canceled) are a **count only**, never a

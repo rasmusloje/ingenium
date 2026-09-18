@@ -4,7 +4,7 @@
   "plugins": [
     {
       "name": "foundry",
-      "description": "Linear-native capture → enrich → fire. Capture ideas/observations into Linear, spec them with superpowers + ponytail + Lavish, then launch a worktree that ships a PR.",
+      "description": "Linear-native capture → explore → enrich → fire. Capture ideas/observations into Linear, design the UX on a canvas, spec them with superpowers + ponytail as a visual HTML plan, then launch a worktree that ships a PR.",
       "source": { "source": "url", "url": "https://github.com/rasmusloje/foundry.git" },
       "homepage": "https://github.com/rasmusloje/foundry"
     }

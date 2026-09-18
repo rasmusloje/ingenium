@@ -1,0 +1,59 @@
+---
+name: explore
+description: >-
+  Explore a Linear issue on a Claude Design canvas before it's planned — mainly UI and
+  UX (user journeys, screens, flows in the product's own look), but also technical ideas
+  (approaches side by side) — until the user picks a direction; the canvas link is saved
+  on the issue for enrich to plan from. Use when the user says "explore ISSUE", "design
+  this", "UX for ISSUE", "user journey for ISSUE", "sketch the screens", "explore the
+  options", or when enrich meets an open UI/UX or technical direction. An optional step
+  between capture and enrich.
+---
+
+# foundry · explore
+
+Capture → **explore** (optional) → enrich → fire. Settle how it looks, flows and works *before*
+anyone writes a plan — enrich then plans the chosen direction, not a guess.
+
+## 1. Load config & the issue
+`foundry.config` (repo root): `LANGUAGE`. `get_issue`. Explore works on any issue and
+changes no state or labels — enrich adopts and moves it later.
+
+## 2. What's open?
+Mostly UI and UX — how it looks, and how the user moves through it (even with no new
+screen: a changed flow, a new step, a different outcome). Sometimes a technical idea —
+two or three ways to build it. Nothing genuinely open (one obvious answer)? Say so in one
+line and hand to `/foundry:enrich`. Otherwise read what it touches in the repo — screens,
+components, CSS, copy; for a technical idea the code paths — so everything starts from
+the product as it is. Ask only what changes the direction (who uses it, where they come
+from, what must not break) — at most 3 questions.
+
+## 3. Canvas  (Claude Design)
+Artifact `quickstart` with intent `design`; create one canvas from the Design type it
+names, titled `<ID> <short title>`, and follow the instructions the create result carries
+for its files. On it:
+- **User journeys** — one row per journey: the happy path first, then the alternates and
+  errors that matter. One artboard per step in the product's real look (its colours,
+  type, components — the repo is the design system unless one is set), a title note
+  naming the journey, prototype links so Play clicks through it.
+- **Options** — where the direction is genuinely open, 2–3 variants of the key screen
+  side by side in their own row, named A/B/C. One obvious answer → no options.
+- **Technical ideas** — one row per approach (A/B/C): the path through the system as a
+  diagram with the real components and files, what changes, and what it costs or risks.
+  Same canvas, next to the journeys it serves.
+- Open questions as sticky notes on the artboard they concern. No prose on the canvas;
+  rationale goes in the chat reply.
+
+## 4. Review
+Give the link. The user comments on the canvas or edits it live; read comments with
+`ArtifactComments`, re-read the artboards before revising (they may have changed them),
+republish to the same canvas. Loop until the user picks a direction and the journeys hold.
+
+## 5. Save to Linear
+At the top of the description: `**Design:** <canvas url>`, then the chosen option, one
+line per journey (`Journey: step → step → step`) and the decisions made in review. Keep
+state and labels as they are.
+
+## 6. Report
+The link, the chosen direction, what's still open. Next is `/foundry:enrich`, which plans
+on this design — don't start it without a go.

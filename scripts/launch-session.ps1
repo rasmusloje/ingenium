@@ -1,7 +1,7 @@
 # launch-session.ps1 — foundry's launcher.
 # Opens a NEW window running Claude Code in its own git worktree off the product
 # repo, seeded with a task brief (composed by the /foundry:fire skill from a Linear
-# issue + its approved Lavish plan). The launched session builds, then opens a PR.
+# issue + its approved plan). The launched session builds, then opens a PR.
 #
 # Ported from pre-prompt: the worktree / seed / pre-trust machinery is battle-tested.
 #

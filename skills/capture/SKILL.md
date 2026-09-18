@@ -60,7 +60,8 @@ Resolve by NAME via `list_issue_labels`; create missing via `create_issue_label`
 
 ## 7. Report
 Identifier + url, type, labels, source. If you deduped, say what you linked to. Nudge:
-enrich it (`/foundry:enrich`) when it's ready to become real.
+UI/UX or the approach still open → optionally explore it first (`/foundry:explore`); enrich it
+(`/foundry:enrich`) when it's ready to become real.
 
 ## Style
 Concise, high-density. Propose the type + one-line title yourself. Confirm before

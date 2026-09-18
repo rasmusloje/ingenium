@@ -31,6 +31,8 @@ HIS-123 → `his-123`; `.fire/` is gitignored). Include:
 - identifier + title + description
 - the signed-off plan (read from Linear) + acceptance criteria; for a sub-issue, its
   scope boundary (owns / doesn't / shared contract)
+- the `**Design:**` and `**Visual plan:**` links, if the description has them — they are
+  the design reference; read them with the Artifact tool
 - build with **superpowers** (TDD, subagent-driven execution, review) + **ponytail**
   (laziest thing that works)
 - when the PR is open, move `<identifier>` to `STATE_REVIEW`; on merge, `STATE_DONE`
