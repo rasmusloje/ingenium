@@ -1,6 +1,8 @@
 {
   "name": "foundry",
   "description": "Capture ideas & observations into Linear, enrich them into specs with Lavish, then launch worktree sessions that ship PRs.",
-  "version": "0.2.3",
-  "author": { "name": "Rasmus Løje" }
+  "version": "0.3.0",
+  "author": {
+    "name": "Rasmus Løje"
+  }
 }
