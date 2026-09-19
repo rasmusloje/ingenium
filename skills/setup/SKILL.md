@@ -15,10 +15,10 @@ Write `foundry.config` at the product-repo root and prepare your team's Linear
 taxonomy. Run first, once per repo (the config is gitignored; your data lives in Linear).
 
 ## 0. Prereqs — the enrich toolchain
-`enrich` follows superpowers + ponytail, so ensure they're present before the Linear
-steps:
-- **superpowers + ponytail** — Claude Code plugins; foundry can't auto-install plugins,
-  so if they're missing tell the user to `/plugin install` them.
+`enrich` follows mattpocock-skills (grilling, domain-modeling) + superpowers + ponytail,
+so ensure they're present before the Linear steps:
+- **mattpocock-skills + superpowers + ponytail** — Claude Code plugins; foundry can't
+  auto-install plugins, so if they're missing tell the user to `/plugin install` them.
 
 ## 1. Team
 `list_teams`. One → use it; several → ask which team foundry captures into. Store
