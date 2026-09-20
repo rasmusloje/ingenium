@@ -1,15 +1,85 @@
 #!/usr/bin/env bash
-# foundry launcher wrapper.
-# Added to PATH when the plugin is enabled, so the `fire` skill can call
-# `foundry-launch` without knowing the plugin's install path. It self-locates
-# launch-session.ps1 relative to itself and hands off to Windows PowerShell.
-set -e
-here="$(cd "$(dirname "$0")" && pwd)"
-ps1="$here/../scripts/launch-session.ps1"
-# Convert to a Windows path so PowerShell resolves it (git-bash /c/... paths don't).
-if command -v cygpath >/dev/null 2>&1; then ps1="$(cygpath -w "$ps1")"; fi
-# Prefer pwsh (PowerShell 7): it reads this BOM-less UTF-8 script as UTF-8. Windows
-# PowerShell 5.1 reads it as ANSI and corrupts non-ASCII chars (e.g. the em-dash on
-# line 30) into parse errors. Fall back to powershell only if pwsh isn't installed.
-if command -v pwsh >/dev/null 2>&1; then pshost=pwsh; else pshost=powershell; fi
-exec "$pshost" -NoProfile -File "$ps1" "$@"
+# foundry launcher. Added to PATH when the plugin is enabled, so the `fire` skill
+# can call `foundry-launch` without knowing the plugin's install path.
+#
+#   foundry-launch -Name his-123 -SeedFile .fire/his-123.txt
+#   foundry-launch -Name his-123 -Resume
+#
+# Fires a BACKGROUND Claude Code session in its own git worktree, seeded with a
+# task brief. Watch it in agent view: `claude agents`, or press <- on an empty
+# prompt in any session. One bash script on every platform (git-bash on Windows):
+# `claude -w` creates AND trusts the worktree natively, which is what the old
+# PowerShell launcher hand-rolled.
+set -uo pipefail
+
+die() { echo "foundry-launch: $*" >&2; exit 1; }
+
+name=""; seed=""; resume=false
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -Name|-name|--name)           name="${2:-}"; shift 2 ;;
+    -SeedFile|-seedfile|--seed-file) seed="${2:-}"; shift 2 ;;
+    -Resume|-resume|--resume)     resume=true; shift ;;
+    *) die "unknown argument: $1" ;;
+  esac
+done
+[ -n "$name" ] || die "-Name is required"
+
+if $resume; then
+  # Background sessions stay alive in agent view, so resuming is an attach — a
+  # human action needing a TTY, which this launcher doesn't have.
+  echo "Session '$name' lives in agent view."
+  echo "  press <- on an empty prompt (or run: claude agents), select '$name', Enter to attach"
+  echo "  machine-readable: claude agents --json"
+  exit 0
+fi
+
+repo="$(git rev-parse --show-toplevel 2>/dev/null)" || true
+[ -n "$repo" ] && [ -d "$repo" ] || die "not inside a git repo - run this from the product repo."
+[ -n "$seed" ] && [ -f "$seed" ] || die "-SeedFile is required for a fresh launch: ${seed:-<none>}"
+# Absolute now: we cd into $repo before reading it.
+seed="$(cd "$(dirname "$seed")" && pwd)/$(basename "$seed")"
+
+# Pull the base branch so the worktree starts from fresh code. A stale base is the
+# bug this guards (worktree built without already-merged deps), so a failed pull
+# ABORTS rather than silently branching from old code. Pull origin <branch>
+# explicitly: a bare `git pull --ff-only` can fail with "Cannot fast-forward to
+# multiple branches".
+base="$(git -C "$repo" branch --show-current)"
+echo "Pulling latest on $base..."
+git -C "$repo" pull --ff-only origin "$base" || die \
+  "git pull failed (auth/network?). Launch aborted so the worktree isn't branched from
+  stale base. Authenticate, run: git -C '$repo' pull --ff-only origin $base, then relaunch."
+
+# Compose the full seed: worktree-context header + the task brief. Claude is told to
+# READ this file, so a long/multiline brief never touches the command line.
+repo_display="$repo"
+command -v cygpath >/dev/null 2>&1 && repo_display="$(cygpath -w "$repo")"
+mkdir -p "$repo/.fire"
+composed="$repo/.fire/seed-$name.txt"
+{
+  cat <<HEADER
+CRITICAL - WORKTREE CONTEXT
+You are in a git worktree on branch worktree-$name, NOT the main repo.
+Run \`pwd\` once: that is your root. All file reads, edits, greps and globs MUST use
+paths under it. When subagents (Explore, etc.) return paths rooted at the main repo
+($repo_display), rewrite them to your root before using them.
+
+WHEN DONE: commit on branch worktree-$name and open a PR (\`gh pr create\`), then
+report the PR url. Move the Linear issue named in the brief to its Review state when
+the PR is open, and to Done when it merges - the brief gives the exact state names.
+
+HEADER
+  cat "$seed"
+} > "$composed"
+
+# Start Claude with a SHORT instruction pointing at the seed file - no quotes,
+# newlines or special chars in the argument, so nothing can truncate it.
+bootstrap="Your complete task brief is in the file $composed - read that ENTIRE file now (it is your first message and your full brief), then get started. Do not ask me to paste it."
+
+cd "$repo" || die "cannot cd to $repo"
+# Fired from inside a Claude session: strip the inherited child-session marker so the
+# new instance is a normal top-level session (transcript saving + user settings).
+unset CLAUDE_CODE_CHILD_SESSION
+export CLAUDE_CODE_FORCE_SESSION_PERSISTENCE=1
+exec claude -w "$name" -n "$name" --bg -- "$bootstrap"

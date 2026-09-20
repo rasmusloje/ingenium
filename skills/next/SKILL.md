@@ -24,8 +24,26 @@ offered. Sort by Linear estimate (smallest first).
 Offer the single best next step; on the user's go, hand to `/foundry:fire`.
 
 ## 3. Mid-flight (resumable)
-`list_issues` assignee=`LINEAR_USER_ID`, state=`STATE_FIRING`. Each has a worktree
-(branch `worktree-<slug>`) — offer to resume (`fire -Resume`) or check its PR.
+`list_issues` assignee=`LINEAR_USER_ID`, state=`STATE_FIRING`. Linear only knows it was
+fired — the session is the truth. Read it:
+
+```
+claude agents --json
+```
+
+Machine-wide, so keep only rows whose `cwd` sits under this repo's `.claude/worktrees/`,
+and match `name` to the slug fire launched it with (`HIS-123` → `his-123`). Report each
+issue by its row's `state`:
+- `working` — still building. Leave it.
+- `blocked` — **waiting on your input.** Lead with these; they are the ones costing time.
+- `done` — finished. Check the PR, move the issue on.
+- **no row** — the session is gone (reboot, stopped) but the worktree is not. Recover:
+  `cd <repo>/.claude/worktrees/<slug> && claude --continue`.
+
+To attach: `←` on an empty prompt for agent view, or `claude attach <id>`. Don't read
+`claude logs <id>` — raw ANSI screen capture, huge.
+
+`STATE_FIRING` with no session and no PR = stalled. Say so plainly.
 
 ## 4. Blocked (why)
 `STATE_READY` issues that DO have open blockers → show what each waits on, so nothing

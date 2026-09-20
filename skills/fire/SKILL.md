@@ -50,19 +50,31 @@ identifier above.
 ```
 foundry-launch -Name <name> -SeedFile .fire/<name>.txt
 ```
-`foundry-launch` is on PATH when the plugin is enabled (it wraps the bundled launcher,
-so the skill needn't know the plugin's install path). It derives the repo from git,
-pulls the base branch, creates + pre-trusts the worktree, and opens a new Claude window
-on the brief. The session builds and opens a PR.
+`foundry-launch` is on PATH when the plugin is enabled (so the skill needn't know the
+plugin's install path). It derives the repo from git, pulls the base branch, composes
+the seed, and starts a **background** session in its own worktree
+(`.claude/worktrees/<name>`, branch `worktree-<name>`, created and trusted by
+`claude -w`). It prints a session id and returns at once — no window opens.
+The session builds and opens a PR.
+
+Then tell the user how to watch it: press `←` on an empty prompt (or run `claude agents`)
+for agent view — `Space` peeks at a row, `Enter` attaches, `←` comes back.
 
 ## 4. Mark it firing
 Move the issue `STATE_READY` → `STATE_FIRING` (Todo → In Progress) and comment the
 worktree + branch (`worktree-<name>`).
 
-## Resume
-`foundry-launch -Name <name> -Resume` (runs `claude --continue` in that worktree).
-`next` lists what's mid-flight.
+## Check on it
+Fired sessions stay alive in the background, so there is nothing to relaunch — attach
+from agent view. To report on them WITHOUT attaching, read `claude agents --json`: every
+session on the machine, with `name`, `cwd`, `status` (idle/busy) and `state` (`working`,
+`done`, `blocked` = waiting on input). Filter `cwd` to this repo's worktrees and match
+`name` to the issue slug. Don't read `claude logs <id>` — raw ANSI screen capture, huge.
+
+`foundry-launch -Name <name> -Resume` just prints those instructions. `next` lists
+what's mid-flight.
 
 ## Parallel
 Fire a conflict-free batch from `next` (disjoint `Touches:` footprints) into separate
-worktrees at once; they merge back cleanly. Prefer small tasks; large ones solo.
+worktrees at once; they merge back cleanly. They queue up as rows in agent view. Prefer
+small tasks; large ones solo.

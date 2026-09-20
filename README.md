@@ -41,7 +41,8 @@ review, Linear for the store. foundry just sequences them against an issue.
 - **Claude Code's Artifact tool** — explore puts the design canvas there, enrich the visual
   plan (private links, comments come back to the session). Without it, explore can't run
   and enrich opens a local HTML file instead.
-- **PowerShell + git + `claude`** — the launcher; it derives the repo from git.
+- **git + `claude`** — the launcher is one bash script (git-bash on Windows); it derives
+  the repo from git and fires a background session you watch in agent view.
 
 ## Install — private, one repo
 

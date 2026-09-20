@@ -42,7 +42,7 @@ Foundry Type (if any) · work kind (if any) · estimate. The move each stage imp
 - **Captured** → `enrich` it — optionally `explore` it first if UI/UX or the approach is
   still open (no `**Design:**` link yet).
 - **Ready** → `fire` it (or ask `next` for the best one).
-- **Firing** → resume / check its PR.
+- **Firing** → attach in agent view (`claude agents --json` for live state) / check its PR.
 - **Review / Done** → informational. **Done** (and Canceled) are a **count only**, never a
   row list — with `LIST_INCLUDE_ASSIGNED_TO_ME` on, the closed set is years deep.
 
