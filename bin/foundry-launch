@@ -4,6 +4,7 @@
 #
 #   foundry-launch -Name his-123 -SeedFile .fire/his-123.txt
 #   foundry-launch -Name his-123 -Resume
+#   foundry-launch -Name his-123 -Watch
 #
 # Fires a BACKGROUND Claude Code session in its own git worktree, seeded with a
 # task brief. Watch it in agent view: `claude agents`, or press <- on an empty
@@ -14,16 +15,38 @@ set -uo pipefail
 
 die() { echo "foundry-launch: $*" >&2; exit 1; }
 
-name=""; seed=""; resume=false
+name=""; seed=""; resume=false; watch=false
 while [ $# -gt 0 ]; do
   case "$1" in
     -Name|-name|--name)           name="${2:-}"; shift 2 ;;
     -SeedFile|-seedfile|--seed-file) seed="${2:-}"; shift 2 ;;
     -Resume|-resume|--resume)     resume=true; shift ;;
+    -Watch|-watch|--watch)        watch=true; shift ;;
     *) die "unknown argument: $1" ;;
   esac
 done
 [ -n "$name" ] || die "-Name is required"
+
+if $watch; then
+  # Blocks until the fired session needs a human: finished (done), waiting on input
+  # (blocked) or no longer running (gone). Prints ONE line and exits, so the firing
+  # session runs it in the background and is woken exactly once.
+  # ponytail: polls claude agents every 60s; switch to a push API if one appears.
+  suffix="/.claude/worktrees/$name"
+  while :; do
+    state="$(claude agents --json 2>/dev/null | python3 -c "
+import json, sys
+rows = [a for a in json.load(sys.stdin) if (a.get('cwd') or '').replace('\\\\', '/').endswith('$suffix')]
+print(rows[0].get('state', 'unknown') if rows else 'gone')" 2>/dev/null)" || state=""
+    case "$state" in
+      done|blocked|gone)
+        pr="$(gh pr list --head "worktree-$name" --state all --json url --jq '.[0].url' 2>/dev/null)"
+        echo "foundry-watch $name: $state${pr:+ · PR $pr}"
+        exit 0 ;;
+    esac
+    sleep 60
+  done
+fi
 
 if $resume; then
   # Background sessions stay alive in agent view, so resuming is an attach — a
@@ -31,6 +54,7 @@ if $resume; then
   echo "Session '$name' lives in agent view."
   echo "  press <- on an empty prompt (or run: claude agents), select '$name', Enter to attach"
   echo "  machine-readable: claude agents --json"
+  echo "  wait for it:      foundry-launch -Name $name -Watch"
   exit 0
 fi
 

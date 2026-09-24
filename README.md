@@ -42,7 +42,8 @@ review, Linear for the store. foundry just sequences them against an issue.
   plan (private links, comments come back to the session). Without it, explore can't run
   and enrich opens a local HTML file instead.
 - **git + `claude`** — the launcher is one bash script (git-bash on Windows); it derives
-  the repo from git and fires a background session you watch in agent view.
+  the repo from git and fires a background session you watch in agent view; the firing
+  session also waits on it (`-Watch`) and reports back when it finishes or gets stuck.
 
 ## Install — private, one repo
 

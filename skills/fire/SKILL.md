@@ -64,6 +64,21 @@ for agent view — `Space` peeks at a row, `Enter` attaches, `←` comes back.
 Move the issue `STATE_READY` → `STATE_FIRING` (Todo → In Progress) and comment the
 worktree + branch (`worktree-<name>`).
 
+## 5. Watch it
+Right after marking it firing, arm a watch in THIS session, so the user doesn't have to
+poll: run `foundry-launch -Name <name> -Watch` with Bash `run_in_background: true`
+(one per fired issue). It checks agent view every minute and exits with one line
+the moment the session needs a human: `foundry-watch <name>: done|blocked|gone`, plus
+the PR url once one exists. When it returns, tell the user:
+- **done** → the PR link, and whether the issue reached `STATE_REVIEW` (move it there
+  if the session didn't).
+- **blocked** → it's waiting on input: attach from agent view. Re-arm the watch once
+  the user says it's moving again.
+- **gone** → the session stopped without finishing; offer to relaunch.
+
+The watch lives as long as this session does; if the user closes it, they check in
+agent view instead.
+
 ## Check on it
 Fired sessions stay alive in the background, so there is nothing to relaunch — attach
 from agent view. To report on them WITHOUT attaching, read `claude agents --json`: every
