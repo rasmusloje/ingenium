@@ -1,13 +1,12 @@
 ---
 name: list
 description: >-
-  The wide read of your Linear, in foundry's vocabulary — two scopes. `foundry` (default):
-  your whole foundry set (issues carrying your auto-labels, plus — if configured — everything
-  assigned to you, and a separate table of unassigned issues in the active cycle), grouped by
-  pipeline stage. `backlog`: the raw Linear backlog — issues assigned to you or unassigned — a
-  discovery surface to adopt into foundry via enrich. Use when the user says "list my foundry
-  issues", "show the foundry backlog", "what's in my foundry", "show everything", "what's
-  captured", or "list the backlog" / "what's unassigned". The overview `next` doesn't give.
+  The wide read of your Linear in foundry's vocabulary — `foundry` (default): your whole
+  foundry set grouped by pipeline stage; `backlog`: the raw backlog (yours + unassigned)
+  to adopt via enrich. Use when the user says "list my foundry issues", "show
+  everything", "what's captured", "list the backlog", "what's unassigned". Danish: "vis
+  alt", "vis min backlog", "hvad har jeg liggende", "hvad er ikke tildelt". Only what's
+  runnable now → next; the day's brief → morning.
 ---
 
 # foundry · list
@@ -18,6 +17,8 @@ the whole set. Read-only — never create, enrich, or move issues here; just sho
 ## 1. Load config
 Read `foundry.config` (repo root): `LINEAR_TEAM_ID`, `LINEAR_USER_ID`, `AUTO_LABELS`,
 `STATE_CAPTURED`, `STATE_READY`, `STATE_FIRING`, `STATE_REVIEW`, `STATE_DONE`, `LANGUAGE`.
+Missing or holding `<placeholders>` → `/foundry:setup` first, and stop. Reply in the
+user's language (fall back to `LANGUAGE`).
 
 Optional, both default **false** when absent:
 - `LIST_INCLUDE_ASSIGNED_TO_ME` — widen the main set to everything assigned to you.

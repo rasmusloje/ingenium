@@ -1,12 +1,11 @@
 ---
 name: setup
 description: >-
-  First-run setup for foundry — interview the user and write foundry.config, and
-  prepare the team's Linear taxonomy (type group, work-kind labels, state mapping).
-  Use when the user says "set up foundry", "run foundry setup", "onboard foundry",
-  "configure foundry", or "foundry first run"; and offer it automatically whenever
-  foundry.config is missing or still holds <placeholders> — nothing else works until
-  it's filled.
+  First-run setup for foundry — interview the user, write foundry.config, prepare the
+  team's Linear taxonomy (type group, work-kind labels, state mapping). Use when the
+  user says "set up foundry", "configure foundry", "foundry first run". Danish: "sæt
+  foundry op", "konfigurer foundry". Offer it automatically whenever foundry.config is
+  missing or still holds <placeholders> — nothing else works until it's filled.
 ---
 
 # foundry · setup
@@ -15,10 +14,12 @@ Write `foundry.config` at the product-repo root and prepare your team's Linear
 taxonomy. Run first, once per repo (the config is gitignored; your data lives in Linear).
 
 ## 0. Prereqs — the enrich toolchain
-`enrich` follows mattpocock-skills (grilling, domain-modeling) + superpowers + ponytail,
-so ensure they're present before the Linear steps:
-- **mattpocock-skills + superpowers + ponytail** — Claude Code plugins; foundry can't
-  auto-install plugins, so if they're missing tell the user to `/plugin install` them.
+Recommended, not required: mattpocock-skills (grilling, domain-modeling) sharpen
+enrich's interview, and ponytail keeps enrich's trim and fire's builds lean. foundry
+works without them — enrich §3 spells out the method — so if they're missing, mention
+`/plugin install` once and carry on. Required: `git`, `gh` (logged in: `gh auth status`),
+`python3` (check it runs — `python3 -c 1` — Windows' Store stub exists but doesn't) and
+the Linear MCP; stop and say which is missing.
 
 ## 1. Team
 `list_teams`. One → use it; several → ask which team foundry captures into. Store
@@ -59,9 +60,18 @@ and store each by name:
 Ask the reply `LANGUAGE`. No product-repo path is needed — foundry runs inside the
 repo, and the launcher derives it from git.
 
-## 8. Write it
-Write `foundry.config` at the repo root (`KEY = value`); add `foundry.config` and
-`.fire/` to the repo's `.gitignore` so they stay private. Read the values back to
+## 8. Autopilot — an explicit opt-in
+Ask: may `morning` enrich **and fire** no-think captures on its own, and how many per
+morning? Explain it in two lines: only issues with no UI / data-model / security /
+system-design question qualify, the PR is still the user's gate, and each miss shrinks
+the budget for 14 days. Recommend `0` (off) for a new repo and raising it once the
+user trusts the reviews. Store `AUTOPILOT_MAX`; `DUE_SOON_DAYS` stays at its default (3)
+unless they ask.
+
+## 9. Write it
+Write `foundry.config` at the repo root (`KEY = value`); add `foundry.config`, `.fire/`
+and `.claude/worktrees/` to the repo's `.gitignore` so they stay private and fired
+worktrees never show up as untracked files. Read the values back to
 confirm. Now they're ready: "capture a thought" creates the first issue.
 
 Setup only configures — don't create issues here.

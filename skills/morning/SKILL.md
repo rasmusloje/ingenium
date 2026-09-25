@@ -1,0 +1,132 @@
+---
+name: morning
+description: >-
+  The daily foundry brief — verify what shipped yesterday still works, what's due, what's
+  waiting on you (PRs by risk + review verdict, blocked sessions), what's easy to pick
+  up; runs autopilot on no-think captures. Use when the user says "foundry morning",
+  "morning run", "start my day", "what shipped yesterday", "anything broken", "what's
+  due". Danish: "godmorgen", "morgenbrief", "start min dag", "hvad blev lavet i går",
+  "er noget gået i stykker", "hvad har deadline". Just "what now?" → next.
+---
+
+# foundry · morning
+
+Take the cognitive load off the start of the day. Do all the legwork yourself; show the
+user only what needs them. Every line in the brief is one of: **approve**, **answer**,
+or **look — this may be broken**. Nothing informational for its own sake.
+
+## 1. Load config
+`foundry.config`: `LINEAR_USER_ID`, `AUTO_LABELS`, `STATE_CAPTURED`, `STATE_READY`,
+`STATE_FIRING`, `STATE_REVIEW`, `STATE_DONE`, `LANGUAGE`. Missing or holding
+`<placeholders>` → `/foundry:setup` first, and stop. Optional: `DUE_SOON_DAYS`
+(default 3), `AUTOPILOT_MAX` (default **0** — autopilot stays off until setup or the user
+turns it on).
+**Your foundry set** = issues carrying every `AUTO_LABELS` (none configured → assigned to
+`LINEAR_USER_ID`) — the same set `list` shows.
+
+**Who does what:** step 2 runs first (it feeds step 3). Then steps 3–6 **gather** in
+parallel subagents — they only read and return findings. Every action — Linear writes,
+reviews, `SendMessage`, enrich, fire, watches — is done by **this** session afterwards:
+subagents can't spawn agents, and a watch dies with the subagent that started it.
+
+## 2. Close the loop — merged work
+A fired session never sees its PR merge, so this is where work finishes. For every
+worktree under `.claude/worktrees/` (`git worktree list`) and every issue in your set in
+`STATE_FIRING` / `STATE_REVIEW`, find the PR for `worktree-<slug>`
+(`gh pr list --head worktree-<slug> --state all --json number,state,url`):
+- **merged**, and its session isn't `working` (matched as in fire §Send it work) → issue
+  to `STATE_DONE` if it isn't already (Linear's GitHub integration may have done it),
+  then `foundry-launch -Name <slug> -Cleanup`. It removes worktree, branch and session
+  only when nothing would be lost. It refuses (uncommitted work, or commits after the
+  merge) → *Waiting on you*: "merged with leftover work in `<worktree>` — follow-up PR,
+  or discard?". **Follow-up** → send the session (fire §Send it work): "put the leftover
+  work on a new branch off origin/<base> and open a PR for it". **Discard** → only on the
+  user's yes: `foundry-launch -Name <slug> -Cleanup -Discard`.
+- **merged, session still `working`** → leave it until tomorrow; say so.
+- **closed, not merged** → don't touch it; *Waiting on you* with fire §Relaunch 3's
+  choice (drop or redo).
+- **no PR** → session `working` / `blocked` → step 5 handles it; session `done` → fire
+  §5's *done without a PR*; no session → fire §Relaunch.
+- **open** → step 5.
+Then any **split parent** in your set whose sub-issues are all `STATE_DONE` → move it to
+`STATE_DONE` too; it's never fired itself, so nothing else would.
+
+## 3. Verify — what shipped
+Issues in your set in `STATE_DONE`, completed in the last 14 days, with **no**
+`foundry verified` comment yet — so a skipped morning is caught up, and nothing is
+checked twice. For each, find its merged PR and look for trouble, strongest evidence
+first:
+- new Linear issues or comments since the merge that mention it, its feature terms or
+  the files it touched;
+- read-only data / logs / an error tracker, wherever the repo gives access (a skill, a
+  DB or monitoring MCP, a CLI the repo uses) — is the new path being hit, is it erroring,
+  does the data it writes look right? Same rules as enrich: read-only, aggregates only,
+  never personal data in the brief;
+- no access to either → say so; don't guess.
+Verdict per issue: ✅ looks fine · ⚠ suspect (the evidence, one line) · ? can't tell (what
+would settle it). ✅ and ⚠ → comment on the issue `foundry verified: <✅|⚠> <one line> —
+<date>`; `?` gets no comment, so it's retried tomorrow until it falls out of the 14 days.
+- Each ⚠ → offer to capture a linked `Observation` — one yes files it, with
+  `**Source:** foundry morning ⚠ on <identifier>`.
+- A ⚠ on an `**Autopilot:**` issue is an **autopilot miss**, whether or not the
+  Observation gets filed: label the autopilot issue itself `Autopilot miss` (create the
+  label if absent) and comment `foundry autopilot miss: <why> — <date>` — once per
+  issue: already labelled → skip.
+
+## 4. Due
+Open issues in your set with a due date ≤ today + `DUE_SOON_DAYS`, overdue first; for
+each, its stage and the one next action (enrich / fire / review the PR / blocked by X).
+
+## 5. Waiting on you
+- **Open PRs** (from §2). Its session's `state` comes first (matched as in fire §Send it
+  work): `working` → leave it, it goes in the summary count; `blocked` → it's waiting on
+  the user — list it, send nothing (a message would be read as the answer). Only when
+  the session is `done` or gone, do what needs no human:
+  - no `foundry review:` verdict yet, or the fix loop has a move to make → fire §5's
+    *Fix loop*. It counts verdicts on the PR, so an exhausted loop (3 non-pass
+    verdicts) is never sent round again;
+  - user review comments newer than the PR's last commit → send them (fire §5: the
+    user's comments are never capped);
+  - behind base (after `git fetch`, `git merge-base --is-ancestor origin/<base>
+    origin/worktree-<slug>` fails) or `DIRTY` → send the session fire's
+    *Update against base* (fire §Send it work).
+  Then list each PR that needs the user: link, `risk:` label, latest verdict — exhausted
+  loops and `risk:high` first. A PR being fixed or updated isn't waiting on the user:
+  it goes in the summary count.
+- **Answer:** captures with an unanswered `foundry question:` comment (autopilot
+  drop-outs, enrich §Autopilot) — the question, one line each. Answered = a reply after
+  it in the issue's comments. The user answers in chat instead → post it as that reply
+  and offer `/foundry:enrich` (or a `/foundry:batch` of the answered ones).
+- Leftover work and closed PRs from §2.
+- Fired sessions in `blocked` state — same read as `next` §3.
+- `STATE_READY` issues whose blockers just cleared.
+
+## 6. Pick-up + autopilot
+From the `STATE_CAPTURED` issues in your set, find the **no-think** ones: small, the
+intent is unambiguous, and research (code + data) turns up **no human-gated decision**
+(UI, data model, security, system design, no test runner — see enrich §3). Ambiguity
+counts as a question. Never pick an issue that carries `Autopilot miss`, has an
+unanswered `foundry question:`, or came from a morning ⚠ (its `**Source:**` says so).
+- **Earned budget:** `AUTOPILOT_MAX` minus the issues with a `foundry autopilot miss`
+  comment from the last 14 days (one per issue), floor 0. This session computes it
+  **after** §3's writes, so a miss found this morning already counts. Show it in the
+  brief ("autopilot 2/3 — 1 miss: HIS-40") so the user sees autonomy shrink and recover.
+  `AUTOPILOT_MAX` 0 → only the last bullet.
+- Up to that budget, smallest first, footprints disjoint from each other **and** from
+  work in flight (fire §1): run `/foundry:enrich` in **autopilot mode** (enrich
+  §Autopilot), then `/foundry:fire` each, one launch after another. Invoking `morning`
+  is the go for these — no further confirmation. This session holds their watches; tell
+  the user once that keeping it open gets them the reviews live (closed → `next` or
+  tomorrow's morning catch up).
+- The rest of the easy ones → list as "quick to enrich" (suggest `/foundry:batch`).
+
+## 7. Brief
+Tight, in the user's language (fall back to `LANGUAGE`), sections in this order, empty
+ones omitted:
+1. **⚠ Looks broken** — the suspects, with evidence.
+2. **Due** — overdue / today / soon.
+3. **Waiting on you** — PRs, answers, leftover work, closed PRs, blocked sessions.
+4. **Autopilot fired** — what launched, each with the one-line "why it's safe".
+5. **Quick to enrich** — the easy ones, as a ready `/foundry:batch` line.
+6. One line for the rest: "✅ N verified fine · N merged → Done, cleaned up · N being
+   fixed · N updating against base".

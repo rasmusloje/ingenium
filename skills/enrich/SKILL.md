@@ -1,12 +1,13 @@
 ---
 name: enrich
 description: >-
-  Turn a Linear issue into a fireable spec — a foundry capture (Idea/Observation/
-  Feedback) OR any existing issue you point it at, even one you didn't capture — decide
-  what it becomes (Feature/Bug/Improvement), grill out the decisions, plan it with
-  superpowers, trim it with ponytail, cross-check it, review it as a visual HTML plan
-  (mockups + implementation), save the plan back to Linear, then move it to Ready. Use when the user says "enrich ISSUE", "spec this", "plan this out",
-  "scope ISSUE", "make the plan for ISSUE", or "get ISSUE ready to fire".
+  Turn ONE Linear issue into a fireable spec — a foundry capture or any existing issue —
+  decide what it becomes (Feature/Bug/Improvement), grill only the human-gated decisions
+  (UI, data model, security, system design), plan it, trim it, cross-check it, review it
+  as a visual HTML plan, save it to Linear, move it to Ready. Use when the user says
+  "enrich ISSUE", "spec this", "plan this out", "scope ISSUE", "get ISSUE ready to
+  fire". Danish: "berig ISSUE", "lav en plan for ISSUE", "gør den klar", "spec den".
+  Several issues at once → batch.
 ---
 
 # foundry · enrich
@@ -16,7 +17,9 @@ is where a thought **turns into** a Feature / Bug / Improvement.
 
 ## 1. Load config & the issue
 `foundry.config` (at the repo root): `LINEAR_USER_ID`, `AUTO_LABELS`, `WORK_KINDS`, `STATE_CAPTURED`,
-`STATE_READY`, `LANGUAGE`. `get_issue`. Two entry paths — detect which:
+`STATE_READY`, `LANGUAGE`. Missing or holding `<placeholders>` → `/foundry:setup` first,
+and stop. Reply in the user's language (fall back to `LANGUAGE`). `get_issue`. Two entry
+paths — detect which:
 - **A foundry capture** — in `STATE_CAPTURED` with an input `Foundry Type`. **Keep the Foundry
   Type** — it's the origin (a shipped Bug still shows it came from an Observation you made).
 - **An existing issue you didn't capture** (any state, no Foundry Type) — **adopt** it: don't
@@ -33,25 +36,47 @@ One of `WORK_KINDS`. If it genuinely splits, fan out: keep this issue as the **p
 its own work kind, and set **blocked-by** relations for real ordering. Default: a single
 issue that evolves — split only when it's real.
 
-## 3. Grill → plan  (grilling · domain-modeling · superpowers)
+## 3. Grill → plan  (grilling · domain-modeling)
 Read what shapes the answers first: the code it touches, and `CONTEXT.md` (or
 `CONTEXT-MAP.md`) and `docs/adr/` if they exist. A `**Design:**` link in the description →
 read that canvas too (Artifact `read`); its chosen journeys, screens and approach are
 settled, so grill only what's left. UI/UX or the approach still open and no design yet →
 mention `/foundry:explore` once as an option; it's optional, so never block on it.
-1. **grilling** + **domain-modeling**, together. Rounds: every question you can ask now,
-   numbered, each with your recommended answer; facts come from the repo via subagents,
-   never from the user; fuzzy terms get challenged against the glossary and the code.
-   Done when nothing's left open. Out come the decisions + testable **acceptance
-   criteria**. (Those skills not installed → this paragraph is the method.)
+Check how the repo proves things: its test runner and how tests are run. **None** → that
+is a gated question (a new dev dependency): add the stack's standard runner — recommended;
+it becomes `### Task 1` with one smoke test — or **manual proof**, where every acceptance
+criterion gets a concrete manual check (command or clicks + expected output) and the plan
+says `**Proof:** manual`, which `fire` honours.
+1. **grilling** + **domain-modeling**, together — but only on **human-gated** decisions.
+   Split every open decision in two:
+   - **Human-gated — ask:** anything that changes the **UI** (what the user sees or does),
+     the **data model** (schema, persisted fields, DTOs/contracts others depend on),
+     **security** (auth, permissions, secrets, trust boundaries, PII), or **system
+     design** (a new service/component or where logic lives, integrations, sync vs async,
+     new dependencies or infrastructure — anything hard to reverse). Rounds: numbered
+     questions, each with your recommended answer.
+   - **Everything else — decide yourself.** Naming inside a module, internal structure,
+     libraries already in the repo, test layout: pick the obvious option and list it as a
+     one-line **Decided** entry (decision · why) so the user can overrule it at review.
+   None of the gated kind open → ask nothing, go straight to the plan. Facts come from the
+   repo via subagents (already running as one, e.g. inside `batch`? read it directly),
+   never from the user; fuzzy terms get challenged against the
+   glossary and the code. **Data beats opinion:** when a question can be settled by real
+   data (does this value occur, how many rows, which shape is actually stored), look for
+   a way to query it — an installed skill, a DB MCP, a CLI or connection the repo already
+   uses — and prove it instead of asking. **Read-only**: SELECT/describe only, never a
+   write, migration or DDL; prefer a replica/non-prod if there's a choice; only
+   aggregates or shapes go into Linear or the visual plan, never personal data. No access
+   → say which query would settle it and ask. Out come the decisions + testable **acceptance criteria**.
+   (Those skills not installed → this paragraph is the method.)
    enrich runs on the main checkout, so domain-modeling's files go into a **Docs** block
    instead of the repo: each resolved term as `**Term**: 1–2 sentence definition` +
    `_Avoid_: synonyms`, and each ADR — only for a decision that's hard to reverse,
    surprising without context and a real trade-off — as a title + 1–3 sentences
    (context, decision, why), unnumbered. `fire` writes them in the PR.
-2. **writing-plans** on the settled decisions — tasks (red/green TDD, YAGNI, DRY),
-   grounded in the actual repo code. The plan's home is Linear (step 7): skip its save to
-   `docs/superpowers/`, its commit and its execution handoff.
+2. **Write the plan** on the settled decisions — `### Task N` sections, each with
+   **Files:**, what changes, and the test(s) that prove it (red/green TDD, YAGNI, DRY),
+   grounded in the actual repo code. The plan's home is Linear (step 7), not a repo file.
 
 ## 4. Trim  (ponytail)
 Cut speculative scope; prefer stdlib / native / an already-installed dep over new code;
@@ -62,8 +87,9 @@ review, so no annotation is spent on scope that's about to be cut.
 Fix the trimmed plan in place before anyone reviews it:
 - Every acceptance criterion → at least one task and one named test. Every task → a
   criterion; a task serving none is scope creep, cut it.
-- Derive `Touches:` from every task's **Files:**; add `CONTEXT.md` / `docs/adr/` when
-  the Docs block is non-empty, so `next` never batches two doc edits in parallel.
+- Derive `Touches:` from every task's **Files:**; add `CONTEXT.md` when the Docs block
+  has terms and `docs/adr/` when it has ADRs, so two doc edits never run in parallel
+  (and two ADRs never race for the same number) — without clashing on docs it won't touch.
 - Nothing contradicts an existing ADR or a hard rule in `CLAUDE.md`. A real conflict →
   an open question on the visual plan, or a superseding ADR in the Docs block.
 
@@ -83,7 +109,8 @@ Build one page from the trimmed plan + the code you read:
 3. **Implementation, shown not told** — the data path through the layers with file names
    (mark the gates); the contract as a diff (new signatures, DTO fields, schema or "no
    schema change"); tasks as a table (what · files · new test names); pitfalls as small
-   cards with `file:line`; the Docs block's new terms and ADRs as cards too.
+   cards with `file:line`; the Docs block's new terms and ADRs as cards too; the
+   **Decided** list as one compact table, so the user can overrule any line.
 4. **No explanatory prose.** Captions are one line; text only where there's nothing to
    draw. Out of scope is one footer line.
 
@@ -102,8 +129,8 @@ The page is the review surface — the **source of truth lives in Linear**:
 - Put the page's link at the top of the description: `**Visual plan:** <url>` (skip for
   the local fallback). `fire` hands it to the coding session as its design reference.
 - Flatten the signed-off plan to **markdown** and write it into the issue (description,
-  or a linked Linear document; keep mermaid as fenced blocks). Keep writing-plans'
-  `### Task N` headings — `fire`'s session runs subagent-driven-development off them.
+  or a linked Linear document; keep mermaid as fenced blocks). Keep the `### Task N`
+  headings — `fire`'s session works through them in order — and the **Decided** list.
 - Add acceptance criteria; for a fan-out, each sub-issue's **scope boundary** (owns /
   doesn't / shared contract: DTOs, endpoints, tables).
 - The **Docs** block, if any, as a `## Docs` section: the exact `CONTEXT.md` entries and
@@ -120,3 +147,14 @@ The page is the review surface — the **source of truth lives in Linear**:
 Ready to fire, its work kind, estimate, footprint, the docs it will add, and (if split)
 the sub-issues + their order. Do **not** launch — that's `/foundry:fire`, and only on an
 explicit go.
+
+## Autopilot mode  (only when `morning` or `batch` invokes it)
+For a **no-think** issue — step 3 found **no** human-gated decision and the intent is
+unambiguous. Run steps 1–5 and 7 as usual, but **skip step 6** (no visual plan, no
+sign-off loop — the PR is the human gate) and put
+`**Autopilot:** no human-gated decisions — auto-approved <date>` at the top of the
+description. Any gated question surfaces at any point → drop out of autopilot: leave
+the issue in `STATE_CAPTURED`, comment `foundry question: <the question> —
+recommended: <answer>`, and report it. That comment keeps autopilot off the issue until
+the user answers it (`morning` lists it under *Answer*; `batch` asks it in its round) —
+so it's never re-researched or re-asked every morning.

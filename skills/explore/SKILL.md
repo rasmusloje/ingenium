@@ -1,13 +1,13 @@
 ---
 name: explore
 description: >-
-  Explore a Linear issue on a Claude Design canvas before it's planned — mainly UI and
-  UX (user journeys, screens, flows in the product's own look), but also technical ideas
-  (approaches side by side) — until the user picks a direction; the canvas link is saved
-  on the issue for enrich to plan from. Use when the user says "explore ISSUE", "design
-  this", "UX for ISSUE", "user journey for ISSUE", "sketch the screens", "explore the
-  options", or when enrich meets an open UI/UX or technical direction. An optional step
-  between capture and enrich.
+  Explore ONE Linear issue on a Claude Design canvas before it's planned — mainly UI/UX
+  (journeys, screens, flows in the product's look), also technical approaches side by
+  side — until the user picks a direction; the canvas link is saved on the issue. Use
+  when the user says "explore ISSUE", "design this", "UX for ISSUE", "sketch the
+  screens", "explore the options". Danish: "udforsk ISSUE", "design det", "hvordan skal
+  det se ud", "tegn skærmene", "vis mulighederne". Optional, between capture and enrich;
+  for the plan itself → enrich.
 ---
 
 # foundry · explore
@@ -16,7 +16,8 @@ Capture → **explore** (optional) → enrich → fire. Settle how it looks, flo
 anyone writes a plan — enrich then plans the chosen direction, not a guess.
 
 ## 1. Load config & the issue
-`foundry.config` (repo root): `LANGUAGE`. `get_issue`. Explore works on any issue and
+`foundry.config` (repo root): `LANGUAGE`; reply in the user's language (fall back to
+`LANGUAGE`). `get_issue`. Explore works on any issue and
 changes no state or labels — enrich adopts and moves it later.
 
 ## 2. What's open?

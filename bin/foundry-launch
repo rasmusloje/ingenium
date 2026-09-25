@@ -5,6 +5,8 @@
 #   foundry-launch -Name his-123 -SeedFile .fire/his-123.txt
 #   foundry-launch -Name his-123 -Resume
 #   foundry-launch -Name his-123 -Watch
+#   foundry-launch -Name his-123 -Cleanup [-Discard]
+#   foundry-launch -Version
 #
 # Fires a BACKGROUND Claude Code session in its own git worktree, seeded with a
 # task brief. Watch it in agent view: `claude agents`, or press <- on an empty
@@ -15,13 +17,21 @@ set -uo pipefail
 
 die() { echo "foundry-launch: $*" >&2; exit 1; }
 
-name=""; seed=""; resume=false; watch=false
+need() { [ $# -ge 2 ] || die "$1 needs a value"; }  # bash 3.2-safe (macOS): no ;;&
+
+name=""; seed=""; resume=false; watch=false; cleanup=false; discard=false
 while [ $# -gt 0 ]; do
   case "$1" in
-    -Name|-name|--name)           name="${2:-}"; shift 2 ;;
-    -SeedFile|-seedfile|--seed-file) seed="${2:-}"; shift 2 ;;
+    -Name|-name|--name)           need "$@"; name="$2"; shift 2 ;;
+    -SeedFile|-seedfile|--seed-file) need "$@"; seed="$2"; shift 2 ;;
     -Resume|-resume|--resume)     resume=true; shift ;;
     -Watch|-watch|--watch)        watch=true; shift ;;
+    -Cleanup|-cleanup|--cleanup)  cleanup=true; shift ;;
+    -Discard|-discard|--discard)  discard=true; shift ;;
+    -Version|-version|--version)
+      # The plugin root is one level above bin/, wherever the cache put it.
+      sed -n 's/.*"version": *"\([^"]*\)".*/foundry \1/p' "$(dirname "$0")/../.claude-plugin/plugin.json"
+      exit 0 ;;
     *) die "unknown argument: $1" ;;
   esac
 done
@@ -32,20 +42,84 @@ if $watch; then
   # (blocked) or no longer running (gone). Prints ONE line and exits, so the firing
   # session runs it in the background and is woken exactly once.
   # ponytail: polls claude agents every 60s; switch to a push API if one appears.
-  suffix="/.claude/worktrees/$name"
+  suffix="/.claude/worktrees/$name"; fails=0
   while :; do
+    # Sleep FIRST: re-armed right after a message, the session still reads `done`
+    # until it picks the message up - checking at once would report stale state.
+    sleep 60
     state="$(claude agents --json 2>/dev/null | python3 -c "
 import json, sys
-rows = [a for a in json.load(sys.stdin) if (a.get('cwd') or '').replace('\\\\', '/').endswith('$suffix')]
+rows = [a for a in json.load(sys.stdin) if a.get('kind') == 'background'
+        and (a.get('cwd') or '').replace('\\\\', '/').endswith('$suffix')]
 print(rows[0].get('state', 'unknown') if rows else 'gone')" 2>/dev/null)" || state=""
+    # Unreadable state (claude agents failing, python3 missing) must not spin forever.
+    if [ -z "$state" ]; then
+      fails=$((fails + 1))
+      [ "$fails" -lt 5 ] || { echo "foundry-watch $name: error - can't read claude agents --json (python3 missing?)"; exit 1; }
+      continue
+    fi
+    fails=0
     case "$state" in
       done|blocked|gone)
         pr="$(gh pr list --head "worktree-$name" --state all --json url --jq '.[0].url' 2>/dev/null)"
         echo "foundry-watch $name: $state${pr:+ · PR $pr}"
         exit 0 ;;
     esac
-    sleep 60
   done
+fi
+
+# "<kind> <state> <id>" per session whose cwd is this issue's worktree. Pass --all to
+# include completed ones.
+sessions() {
+  claude agents --json "$@" 2>/dev/null | python3 -c "
+import json, sys
+for a in json.load(sys.stdin):
+    if (a.get('cwd') or '').replace('\\\\', '/').endswith('/.claude/worktrees/$name'):
+        print(a.get('kind'), a.get('state') or '-', a['id'])" 2>/dev/null
+}
+
+if $cleanup; then
+  # Removes an issue's worktree, branch and session once its PR is merged. Refuses -
+  # and leaves everything in place - while anyone is still working in it, or while it
+  # holds anything the merged PR didn't: uncommitted changes, or commits the PR never
+  # had. -Discard (only on the user's explicit go) drops those leftovers, and also
+  # clears a CLOSED-unmerged PR's worktree + remote branch for a drop or a redo.
+  repo="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a git repo"
+  wt="$repo/.claude/worktrees/$name"; branch="worktree-$name"
+  read -r st num head <<EOF
+$(gh pr list --head "$branch" --state all --json state,number,headRefOid --jq '.[0] | "\(.state) \(.number) \(.headRefOid)"' 2>/dev/null)
+EOF
+  if [ "${st:-}" != MERGED ] && ! { $discard && [ "${st:-}" = CLOSED ]; }; then
+    die "PR for $branch is ${st:-missing}, not merged - left in place."
+  fi
+  # ponytail: an attached *background* session looks like any other; only open
+  # interactive sessions and working ones are detectable, so those block.
+  busy="$(sessions | awk '$1 == "interactive" || $2 == "working" { printf "%s ", $3 }')"
+  [ -z "$busy" ] || die "a session is still active in $wt (${busy% }) - left in place."
+  tip="$(git -C "$repo" rev-parse --verify -q "$branch")" || tip=""
+  if ! $discard; then
+    if [ -d "$wt" ] && [ -n "$(git -C "$wt" status --porcelain)" ]; then
+      die "$wt has uncommitted changes - left in place (-Discard drops them)."
+    fi
+    if [ -n "$tip" ] && [ "$tip" != "$head" ]; then
+      # GitHub's "Update branch" adds commits the local tip never saw: that's fine.
+      # Leftovers are only local commits the merged PR doesn't contain.
+      git -C "$repo" fetch -q origin "pull/$num/head" 2>/dev/null || true
+      git -C "$repo" merge-base --is-ancestor "$tip" "$head" 2>/dev/null \
+        || die "$branch has commits the merged PR doesn't - left in place (-Discard drops them)."
+    fi
+  fi
+  for id in $(sessions --all | awk '$1 == "background" { print $3 }'); do
+    claude rm "$id" >/dev/null 2>&1 || true
+  done
+  if [ -d "$wt" ]; then
+    if $discard; then git -C "$repo" worktree remove --force "$wt"; else git -C "$repo" worktree remove "$wt"; fi \
+      || die "could not remove $wt"
+  fi
+  [ -z "$tip" ] || git -C "$repo" branch -D "$branch" >/dev/null
+  [ "$st" != CLOSED ] || git -C "$repo" push -q origin --delete "$branch" 2>/dev/null || true
+  echo "foundry-cleanup $name: removed worktree, branch and session"
+  exit 0
 fi
 
 if $resume; then
@@ -64,16 +138,16 @@ repo="$(git rev-parse --show-toplevel 2>/dev/null)" || true
 # Absolute now: we cd into $repo before reading it.
 seed="$(cd "$(dirname "$seed")" && pwd)/$(basename "$seed")"
 
-# Pull the base branch so the worktree starts from fresh code. A stale base is the
-# bug this guards (worktree built without already-merged deps), so a failed pull
-# ABORTS rather than silently branching from old code. Pull origin <branch>
-# explicitly: a bare `git pull --ff-only` can fail with "Cannot fast-forward to
-# multiple branches".
-base="$(git -C "$repo" branch --show-current)"
-echo "Pulling latest on $base..."
-git -C "$repo" pull --ff-only origin "$base" || die \
-  "git pull failed (auth/network?). Launch aborted so the worktree isn't branched from
-  stale base. Authenticate, run: git -C '$repo' pull --ff-only origin $base, then relaunch."
+# Fetch the default branch so the worktree starts from fresh code. `claude -w`
+# branches from origin/HEAD (worktree.baseRef "fresh", the default), NOT from what
+# this checkout has out - so fetch, never pull: the user's checkout may sit on any
+# branch, dirty or local-only, and must not be touched. A stale base is the bug this
+# guards (worktree built without already-merged deps), so a failed fetch ABORTS.
+base="$(git -C "$repo" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)"   || { git -C "$repo" remote set-head origin --auto >/dev/null 2>&1;        base="$(git -C "$repo" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)"; }   || die "can't tell the default branch (origin/HEAD). Run: git remote set-head origin --auto"
+base="${base#origin/}"
+echo "Fetching origin/$base..."
+git -C "$repo" fetch origin "$base" || die   "git fetch failed (auth/network?). Launch aborted so the worktree isn't branched from
+  stale base. Authenticate, run: git -C '$repo' fetch origin $base, then relaunch."
 
 # Compose the full seed: worktree-context header + the task brief. Claude is told to
 # READ this file, so a long/multiline brief never touches the command line.
@@ -85,13 +159,15 @@ composed="$repo/.fire/seed-$name.txt"
   cat <<HEADER
 CRITICAL - WORKTREE CONTEXT
 You are in a git worktree on branch worktree-$name, NOT the main repo.
+Base branch: $base (compare, merge and restore against origin/$base).
 Run \`pwd\` once: that is your root. All file reads, edits, greps and globs MUST use
 paths under it. When subagents (Explore, etc.) return paths rooted at the main repo
 ($repo_display), rewrite them to your root before using them.
 
 WHEN DONE: commit on branch worktree-$name and open a PR (\`gh pr create\`), then
 report the PR url. Move the Linear issue named in the brief to its Review state when
-the PR is open, and to Done when it merges - the brief gives the exact state names.
+the PR is open - the brief gives the exact state name. Then stay available: review
+findings or PR comments may arrive as messages.
 
 HEADER
   cat "$seed"

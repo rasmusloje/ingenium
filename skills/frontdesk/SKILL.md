@@ -1,0 +1,51 @@
+---
+name: frontdesk
+description: >-
+  foundry's front desk — the user talks to foundry in their own words and it routes to
+  the right foundry skill, or chains several for a combined request. Use when the user
+  addresses foundry directly ("foundry, …", "ask foundry to …", "/foundry:frontdesk"), when a
+  request spans several foundry steps ("capture this and get it ready", "do the
+  morning brief, then batch the easy ones"), or when it's unclear which foundry skill
+  fits. Danish: "foundry, …", "bed foundry om …", "hvad kan foundry".
+---
+
+# foundry · frontdesk
+
+Understand what the user wants, pick the skill(s), run them. English first; Danish is
+understood the same way. Reply in the user's language.
+
+## Route
+| The user wants to… | Skill |
+|---|---|
+| file a thought, idea, observation, feedback | `capture` |
+| see how something should look / compare approaches, before planning | `explore` |
+| make ONE issue ready (plan, spec, scope) | `enrich` |
+| make SEVERAL ready in one sitting, then fire them | `batch` |
+| start building ONE ready issue | `fire` |
+| know what to do right now / what's in flight / blocked | `next` |
+| start the day: what shipped, what's broken, what's due, autopilot | `morning` |
+| see everything / the backlog | `list` |
+| configure foundry | `setup` |
+| know the installed version | `version` |
+
+## Rules
+- **One clear match → invoke it now.** Don't announce the routing, don't ask for a yes.
+- **Combined request → chain** in the order the user said it, passing results along
+  (the identifier `capture` just created goes into `enrich`). One line saying the chain
+  up front, e.g. "capture → enrich".
+- **A step that didn't deliver stops the chain.** `capture` linked to an existing issue
+  instead of creating one (someone else's, or already in flight) → stop, show what it
+  linked to, ask. `enrich` split the work into sub-issues → the chain continues with the
+  sub-issues, never the parent. A step that stopped for a question → the chain waits.
+- `foundry.config` missing or holding `<placeholders>` → route to `setup` first,
+  whatever was asked, then pick up the request.
+- **Genuinely ambiguous** (two skills fit and they'd do different things) → one short
+  question with the two options, recommended one first. Never guess between a skill
+  that only reads and one that changes things.
+- **`fire` keeps its gate.** Routing never counts as the go: fire only launches on an
+  explicit "fire / launch / start / build" for a specific issue — the only exceptions
+  are the ones fire itself names (morning / batch autopilot and batch sign-off). A chain
+  ending in fire stops before it and asks unless the user said so outright.
+- No foundry skill fits → say so in one line and just help normally.
+- `/foundry:frontdesk` with nothing else → print the route table as a short menu, in the user's
+  language, and stop.

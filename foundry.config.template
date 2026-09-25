@@ -21,3 +21,8 @@ STATE_DONE     = Done
 # foundry:list — optional widening of the wide read (both default false)
 LIST_INCLUDE_ASSIGNED_TO_ME = false   # also show every issue assigned to you, not just labelled ones
 LIST_CYCLE_UNASSIGNED_TABLE = false   # add a separate table of unassigned issues in the active cycle
+
+# foundry:morning / batch — optional (defaults shown)
+DUE_SOON_DAYS  = 3   # "due soon" horizon in days
+AUTOPILOT_MAX  = 0   # no-think captures morning may auto-enrich AND fire per run; 0 = off
+                     # (setup asks). Each autopilot miss in the last 14 days lowers it by one.

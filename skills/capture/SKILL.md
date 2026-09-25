@@ -2,12 +2,12 @@
 name: capture
 description: >-
   Capture a raw thought — an idea, observation, or piece of feedback — straight into
-  Linear as an issue assigned to you and tagged with your auto-labels + one input
-  type. Use whenever the user dumps a thought; names an input type — "I have an idea",
-  "an observation", "got some feedback", or a bare "idea"/"observation"/"feedback"
-  followed by the thought; says "capture this", "log this", "new idea", "note this",
-  "put this in Linear", "file this", "add to my backlog"; or pastes something they want
-  filed. foundry's front door.
+  Linear as an issue assigned to you, tagged with your auto-labels + one input type.
+  Use whenever the user dumps a thought: "I have an idea", "an observation", "got some
+  feedback", "capture this", "log this", "note this", "put this in Linear", "add to my
+  backlog", or pastes something to file. Danish: "jeg har en idé", "log lige det her",
+  "skriv det ned", "læg det i Linear", "noter det". Only files — shaping it is enrich.
+  foundry's front door.
 ---
 
 # foundry · capture
@@ -18,7 +18,8 @@ auto-labels and one input type — so your whole brain is one Linear filter.
 ## 1. Load config
 Read `foundry.config` from the product-repo root (written by setup): `LINEAR_TEAM_ID`,
 `LINEAR_USER_ID`, `AUTO_LABELS`, `TYPES`, `STATE_CAPTURED`, `LANGUAGE`. If missing or holding `<placeholders>`, run
-`/foundry:setup` first. Reply in `LANGUAGE`; keep captured content in its language.
+`/foundry:setup` first. Reply in the user's language (fall back to `LANGUAGE`); keep
+captured content in its own language.
 
 ## 2. Split & classify
 Split multi-thought dumps. Classify each into exactly one of `TYPES`:

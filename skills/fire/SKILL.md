@@ -1,11 +1,12 @@
 ---
 name: fire
 description: >-
-  Launch a real Claude Code coding session for a Ready, unblocked Linear issue — spins
-  a git worktree off the repo, seeds it with the issue + its signed-off plan, and the
-  session builds and opens a PR. Use when the user says "fire ISSUE", "launch ISSUE",
-  "start work on ISSUE", "kick off ISSUE", "open a worktree for this", or "let's build
-  this now". foundry's execution end.
+  Launch a real Claude Code coding session for ONE Ready, unblocked Linear issue — a
+  git worktree seeded with the issue + its signed-off plan; the session builds, runs the
+  QA gate and opens a PR. Use only on an explicit go for a specific issue: "fire ISSUE",
+  "launch ISSUE", "start work on ISSUE", "kick off ISSUE", "build it now". Danish: "fyr
+  ISSUE af", "start ISSUE", "sæt ISSUE i gang", "byg den nu". Not enriched yet →
+  enrich; several prepared together → batch. foundry's execution end.
 ---
 
 # foundry · fire
@@ -16,14 +17,29 @@ A Ready, unblocked Linear issue → a live coding session in its own worktree �
 NEVER launch without an explicit "fire / launch / kick off / start work" for a
 **specific** issue. Anything vaguer means PREPARE (read it, show the seed, confirm),
 then ASK. If intent is at all ambiguous, stop and confirm.
+The one exception: `morning` or `batch` firing an issue whose description carries
+`**Autopilot:**` (or that the user just signed off in the batch) — that invocation is
+the go. Every gate in §1 still applies.
 
 ## 1. Load config & the issue — the gate
-Read `foundry.config` from the repo root (`STATE_READY`, `STATE_FIRING`, `STATE_REVIEW`, `STATE_DONE`).
-`get_issue`. **Refuse unless BOTH hold:**
-- state == `STATE_READY` (Todo) with a signed-off plan. Still Backlog → not enriched;
-  offer `/foundry:enrich`.
+Read `foundry.config` from the repo root (`STATE_READY`, `STATE_FIRING`, `STATE_REVIEW`,
+`STATE_DONE`) — missing or holding `<placeholders>` → `/foundry:setup` first, and stop.
+Reply in the user's language (fall back to `LANGUAGE`). `get_issue`.
+**Fired before?** Look first, whatever the state: a session for it in
+`claude agents --json` (matched as in §Send it work) or a `.claude/worktrees/<name>`
+worktree. A live session → report its state and stop — never start a second one in the
+same worktree. A worktree but no live session → §Relaunch, not a fresh fire.
+**Refuse unless all hold:**
+- state == `STATE_READY` (Todo) with a signed-off plan or an `**Autopilot:**` line. Still
+  Backlog → not enriched; offer `/foundry:enrich`.
 - **no open blockers** — check its `blocked-by` relations; if any blocker isn't
   `STATE_DONE`, refuse and name what it waits on. Blocked work never fires.
+- **not a split parent** — an issue whose work was fanned out into sub-issues is never
+  fired itself; offer its ready sub-issues instead (each still needs its own go).
+- **no footprint clash in flight** — its `Touches:` doesn't overlap an issue already in
+  `STATE_FIRING` / `STATE_REVIEW`. On a clash `morning` and `batch` never fire it — they
+  set it `blocked-by` the in-flight issue instead; on the user's explicit go, name the
+  clash and ask once.
 
 ## 2. Compose the seed (self-contained brief)
 Write the brief to `<repo>/.fire/<name>.txt` (`<name>` = slug of the identifier,
@@ -35,14 +51,63 @@ HIS-123 → `his-123`; `.fire/` is gitignored). Include:
   doesn't / shared contract)
 - the `**Design:**` and `**Visual plan:**` links, if the description has them — they are
   the design reference; read them with the Artifact tool
-- say it outright: **the plan is already approved by the user** — that sign-off is
-  brainstorming's gate, so go straight to execution with
-  **superpowers:subagent-driven-development** — this brief file is its `PLAN_FILE` (TDD,
-  review between tasks) — + **ponytail** (laziest thing that works). No brainstorming,
-  no new plan.
+- say it outright: **the plan is already approved by the user** — go straight to
+  execution + **ponytail** (laziest thing that works). No re-planning. Stay on the plan:
+  1. First, load every `### Task N` into the harness task list (one task each) — it is
+     the checklist the session tracks against.
+  2. Work them in order, test-first; mark a task done only when its named tests pass.
+  3. Before opening the PR, walk the acceptance criteria: each one → a passing test. A
+     criterion without one isn't done.
+  4. A question real data can settle → query it read-only (a skill, DB MCP or CLI the
+     repo already uses; SELECT only, no writes/DDL, no personal data in the PR) instead
+     of guessing. A decision the plan doesn't settle that touches the **UI, data model,
+     security or system design** → stop and ask. Any other deviation from the plan → do
+     it and list it under `## Deviations` in the PR.
+  5. **QA gate — before the PR opens, nothing skipped:**
+     - the full test suite + the repo's lint/typecheck, green;
+     - `/code-review high --fix` on the branch diff, then re-run the tests; a second
+       round if the first fixed anything. Findings still open after two rounds go in
+       the PR, not silently dropped;
+     - the diff touches auth, permissions, secrets, input handling or the data model →
+       `/security-review` too;
+     - UI in the change → `/run` the app and screenshot every state the acceptance
+       criteria name;
+     - **tests have teeth** — commit, then take the production change away: every
+       non-test file the branch changed goes back to its base version
+       (`git checkout $(git merge-base HEAD origin/<base>) -- <file>`), every non-test
+       file the branch *added* is deleted. Run the new tests: they must **fail** — on an
+       assertion where the language allows; a missing-module error only counts for a
+       test of a brand-new file. Restore with `git checkout HEAD -- .` and check
+       `git status` is clean. A test that passes without the change proves nothing — fix it;
+     - plan says **manual proof** (enrich §3: no test runner) → skip TDD and the teeth
+       check; instead run each acceptance criterion's manual check yourself and capture
+       the output or a screenshot for `## Proof`. Risk is at least `risk:medium`;
+     - last: **update against base** (§Update against base below), re-run the tests if it
+       changed anything.
+  6. The PR body proves it works — a reviewer can merge off it without re-deriving:
+     `## Proof` (each acceptance criterion → its test name + result, or screenshot),
+     `## Review` (what `/code-review` found: fixed / left open and why),
+     `## Deviations`, and `## How to try it` (the exact commands or clicks to see it
+     yourself). Adds a numbered file (an ADR, a numbered migration) → one line saying
+     which number, so a reviewer merging it after a sibling knows to re-check.
+  7. **Risk label** on the PR (`gh label create --force`, then `gh pr edit --add-label`)
+     and as the body's first line — it tells the user how deep their own check must be:
+     - `risk:high` — data model / migration, auth, permissions, secrets, a public
+       contract others depend on → they run it themselves before merging;
+     - `risk:medium` — UI or behaviour change in shared code → they read the diff;
+     - `risk:low` — internal, isolated, docs, tests → merge off `## Proof`.
+     Highest match wins.
+  8. **An `**Autopilot:**` issue** that has to stop for a gated decision (step 4) or lands
+     on `risk:high` is an **autopilot miss** — autopilot shouldn't have taken it. Before
+     anything else: label the issue `Autopilot miss` (create the label if absent) and
+     comment `foundry autopilot miss: <why> — <date>` — once per issue: already labelled
+     → skip. For `risk:high` also say so at the top of the PR.
 - the plan's `## Docs` section, if any: write those `CONTEXT.md` entries and ADRs (next
   free number in `docs/adr/`) in the same PR
-- when the PR is open, move `<identifier>` to `STATE_REVIEW`; on merge, `STATE_DONE`
+- when the PR is open, move `<identifier>` to `STATE_REVIEW`. The session won't see the
+  merge — `morning` moves it to `STATE_DONE` and cleans up (morning §2)
+- after the PR is open the session stays alive: findings or PR comments may come back
+  as a message — fix them, re-run the QA gate (step 5), push, and say what changed
 The session stands alone, but it CAN use the Linear MCP (available in the repo) with the
 identifier above.
 
@@ -51,10 +116,10 @@ identifier above.
 foundry-launch -Name <name> -SeedFile .fire/<name>.txt
 ```
 `foundry-launch` is on PATH when the plugin is enabled (so the skill needn't know the
-plugin's install path). It derives the repo from git, pulls the base branch, composes
-the seed, and starts a **background** session in its own worktree
-(`.claude/worktrees/<name>`, branch `worktree-<name>`, created and trusted by
-`claude -w`). It prints a session id and returns at once — no window opens.
+plugin's install path). It derives the repo from git, fetches the default branch (never
+touching your checkout), composes the seed, and starts a **background** session in its
+own worktree (`.claude/worktrees/<name>`, branch `worktree-<name>`, created and trusted
+by `claude -w`). It prints a session id and returns at once — no window opens.
 The session builds and opens a PR.
 
 Then tell the user how to watch it: press `←` on an empty prompt (or run `claude agents`)
@@ -68,28 +133,104 @@ worktree + branch (`worktree-<name>`).
 Right after marking it firing, arm a watch in THIS session, so the user doesn't have to
 poll: run `foundry-launch -Name <name> -Watch` with Bash `run_in_background: true`
 (one per fired issue). It checks agent view every minute and exits with one line
-the moment the session needs a human: `foundry-watch <name>: done|blocked|gone`, plus
-the PR url once one exists. When it returns, tell the user:
-- **done** → the PR link, and whether the issue reached `STATE_REVIEW` (move it there
-  if the session didn't).
+the moment the session needs a human: `foundry-watch <name>: done|blocked|gone|error`,
+plus the PR url once one exists. When it returns, tell the user:
+- **done** with a PR → run the **independent review** (below), then report the PR link,
+  its risk label, the verdict, and whether the issue reached `STATE_REVIEW` (move it
+  there if the session didn't).
+- **done without a PR** → it stopped short. Message it once (§Send it work): "finish per
+  your brief and open the PR", re-arm. Still none → the user's, with what it did.
 - **blocked** → it's waiting on input: attach from agent view. Re-arm the watch once
   the user says it's moving again.
-- **gone** → the session stopped without finishing; offer to relaunch.
+- **gone** → the session stopped without finishing → §Relaunch.
+- **error** → the watch can't read agent view; say so and check by hand (§Check on it).
 
-The watch lives as long as this session does; if the user closes it, they check in
-agent view instead.
+The watch lives as long as this session does. Closed early → nothing is lost: `next`
+and `morning` run the missing review and fix loop for any PR without a verdict.
+
+**Independent review.** The author session graded its own work; this one doesn't share
+its context. Spawn a fresh subagent with only the Linear issue (plan, acceptance
+criteria, **Decided** list) and `gh pr diff <pr>` — no seed, no session history. It
+checks: every `### Task N` done; nothing built outside the plan; every acceptance
+criterion really proven by `## Proof` (the test asserts the criterion, not something
+near it); the risk label fits the diff. Post the verdict as a PR comment headed
+`foundry review: pass | concerns | fail`, one line per finding. `fail` → tell the user
+first, before anything else. `fail` on an `**Autopilot:**` issue is an autopilot miss
+(label + comment as in §2 step 8, once per issue).
+
+**Fix loop — its state lives on the PR, not in any session's memory,** so whoever picks
+it up (this session, `next`, tomorrow's `morning`) makes the same call. Read the PR's
+`foundry review:` comments and its commits:
+- **Latest verdict `pass`** → done; it waits on the user's merge.
+- **Commits newer than the latest verdict** → the findings may already be fixed:
+  re-review, don't resend.
+- **Latest verdict `concerns` / `fail`, and it's the 1st or 2nd non-pass verdict** →
+  hand the findings to the author session (§Send it work), re-arm the watch, re-review
+  when it's done. That's at most **2 fix rounds**.
+- **3rd non-pass verdict** → the loop is exhausted; it's the user's, with the open
+  findings, `fail` first.
+The user's own PR comments are never capped — the user asked. "Fix the comments on
+HIS-12": collect them with `gh pr view <pr> --comments` +
+`gh api repos/{owner}/{repo}/pulls/<n>/comments`, send them (§Send it work), re-review
+when it's done.
+
+## Send it work
+Find the author session in `claude agents --json`: `kind` = `background` and `cwd` ending
+in `.claude/worktrees/<name>` — match the cwd, never the name (a session can be renamed).
+Its `state` decides:
+- `done` (idle) → `SendMessage` it: the findings or comments, one per line with
+  `file:line`, plus "fix, re-run the QA gate, push, reply with what changed".
+- `blocked` → don't send: it's waiting on the user, and would read your message as the
+  answer. The user's first.
+- `working` → wait; it's mid-change. Try again when it's `done`.
+- not listed → §Relaunch with that message.
+
+## Relaunch
+The session is gone (reboot, stopped, crashed) but the worktree isn't:
+1. Its `sessionId` is in `claude agents --json --all` (same cwd match) →
+   `claude --bg --resume <sessionId> -- "<message>"` — it continues in the worktree with
+   its context. Message: the work to send, or "continue from where you stopped; your
+   brief is in <absolute path of the repo>/.fire/seed-<name>.txt" (absolute: `.fire/`
+   lives in the main checkout, not in the worktree).
+2. No session record → `foundry-launch -Name <name> -SeedFile .fire/<name>.txt` again:
+   `claude -w <name>` reopens the existing worktree at its tip; add to the brief that the
+   commits already there are its own earlier work to continue from. The issue stays
+   `STATE_FIRING`; the §1 state gate doesn't apply to a relaunch. Stalled with no
+   worktree at all (`STATE_FIRING`, nothing on disk, no PR) → the same, after
+   recomposing the seed (§2).
+3. PR **closed without merging** → the user's call, never automatic: drop it (issue →
+   the team's canceled state) or redo it (back to `STATE_READY`, re-enrich with the
+   reason it was closed). Either way, only after the user confirms:
+   `foundry-launch -Name <name> -Cleanup -Discard` — it removes the old session, the
+   worktree and the local + remote branch, so a redo starts clean and its push isn't
+   refused by the closed PR's history.
+
+## Update against base
+Run by the session as the last QA step, and again whenever its branch falls behind
+because a sibling merged first — `morning` and `next` send it this when, after a
+`git fetch`, `git merge-base --is-ancestor origin/<base> origin/worktree-<name>` fails, or
+`gh pr view <pr> --json mergeStateStatus` says `DIRTY`. Don't rely on `BEHIND` — GitHub
+only reports it when branch protection requires up-to-date branches, and two different
+`0007-*.md` ADRs never conflict.
+1. `git fetch origin <base>` and merge it into the branch (no rebase — the PR is
+   already public). Conflicts → resolve them; a lockfile → regenerate it with the
+   package manager, never hand-merge.
+2. Numbered files that now collide with base — ADRs in `docs/adr/`, numbered or
+   timestamped migrations — renumber **yours** to the next free number and fix any
+   references to them.
+3. Re-run the tests, push.
 
 ## Check on it
-Fired sessions stay alive in the background, so there is nothing to relaunch — attach
-from agent view. To report on them WITHOUT attaching, read `claude agents --json`: every
-session on the machine, with `name`, `cwd`, `status` (idle/busy) and `state` (`working`,
-`done`, `blocked` = waiting on input). Filter `cwd` to this repo's worktrees and match
-`name` to the issue slug. Don't read `claude logs <id>` — raw ANSI screen capture, huge.
+Fired sessions stay alive in the background — attach from agent view. To report on them
+WITHOUT attaching, read `claude agents --json` and match as in §Send it work; each row
+has `state` (`working`, `done`, `blocked` = waiting on input). Don't read
+`claude logs <id>` — raw ANSI screen capture, huge.
 
 `foundry-launch -Name <name> -Resume` just prints those instructions. `next` lists
 what's mid-flight.
 
 ## Parallel
-Fire a conflict-free batch from `next` (disjoint `Touches:` footprints) into separate
-worktrees at once; they merge back cleanly. They queue up as rows in agent view. Prefer
+Fire a conflict-free set (disjoint `Touches:`, none clashing with work in flight — §1)
+**one launch after another**: each returns at once, so they still run in parallel, and
+launches never race on the same `git fetch`. They queue up as rows in agent view. Prefer
 small tasks; large ones solo.
