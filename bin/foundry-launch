@@ -182,4 +182,6 @@ cd "$repo" || die "cannot cd to $repo"
 # new instance is a normal top-level session (transcript saving + user settings).
 unset CLAUDE_CODE_CHILD_SESSION
 export CLAUDE_CODE_FORCE_SESSION_PERSISTENCE=1
-exec claude -w "$name" -n "$name" --bg -- "$bootstrap"
+# Unattended: auto mode (the PR is the human gate), and .fire/ readable from the
+# worktree so the first Read of the seed doesn't block on a prompt.
+exec claude -w "$name" -n "$name" --bg --permission-mode auto --add-dir "$repo/.fire" -- "$bootstrap"

@@ -188,7 +188,8 @@ Its `state` decides:
 ## Relaunch
 The session is gone (reboot, stopped, crashed) but the worktree isn't:
 1. Its `sessionId` is in `claude agents --json --all` (same cwd match) →
-   `claude --bg --resume <sessionId> -- "<message>"` — it continues in the worktree with
+   `claude --bg --permission-mode auto --add-dir "<absolute path of the repo>/.fire" --resume <sessionId> -- "<message>"`
+   (same flags as foundry-launch, or it blocks on a permission prompt) — it continues in the worktree with
    its context. Message: the work to send, or "continue from where you stopped; your
    brief is in <absolute path of the repo>/.fire/seed-<name>.txt" (absolute: `.fire/`
    lives in the main checkout, not in the worktree).
