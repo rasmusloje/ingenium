@@ -68,6 +68,10 @@ the budget for 14 days. Recommend `0` (off) for a new repo and raising it once t
 user trusts the reviews. Store `AUTOPILOT_MAX`; `DUE_SOON_DAYS` stays at its default (3)
 unless they ask.
 
+Then one line: `morning`'s checks can be tuned per repo in `.claude/foundry-morning.md`
+(`## Verify with` / `## Also check` / `## Skip`) — offer to write it now if the user
+names where errors and data live (error tracker, read-only DB, CI).
+
 ## 9. Write it
 Write `foundry.config` at the repo root (`KEY = value`); add `foundry.config`, `.fire/`
 and `.claude/worktrees/` to the repo's `.gitignore` so they stay private and fired
