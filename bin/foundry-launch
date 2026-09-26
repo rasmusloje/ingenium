@@ -2,7 +2,7 @@
 # foundry launcher. Added to PATH when the plugin is enabled, so the `fire` skill
 # can call `foundry-launch` without knowing the plugin's install path.
 #
-#   foundry-launch -Name his-123 -SeedFile .fire/his-123.txt
+#   foundry-launch -Name his-123 -SeedFile .fire/his-123.txt [-PermissionMode auto]
 #   foundry-launch -Name his-123 -Resume
 #   foundry-launch -Name his-123 -Watch
 #   foundry-launch -Name his-123 -Cleanup [-Discard]
@@ -19,11 +19,12 @@ die() { echo "foundry-launch: $*" >&2; exit 1; }
 
 need() { [ $# -ge 2 ] || die "$1 needs a value"; }  # bash 3.2-safe (macOS): no ;;&
 
-name=""; seed=""; resume=false; watch=false; cleanup=false; discard=false
+name=""; seed=""; mode="auto"; resume=false; watch=false; cleanup=false; discard=false
 while [ $# -gt 0 ]; do
   case "$1" in
     -Name|-name|--name)           need "$@"; name="$2"; shift 2 ;;
     -SeedFile|-seedfile|--seed-file) need "$@"; seed="$2"; shift 2 ;;
+    -PermissionMode|-permissionmode|--permission-mode) need "$@"; mode="$2"; shift 2 ;;
     -Resume|-resume|--resume)     resume=true; shift ;;
     -Watch|-watch|--watch)        watch=true; shift ;;
     -Cleanup|-cleanup|--cleanup)  cleanup=true; shift ;;
@@ -182,6 +183,7 @@ cd "$repo" || die "cannot cd to $repo"
 # new instance is a normal top-level session (transcript saving + user settings).
 unset CLAUDE_CODE_CHILD_SESSION
 export CLAUDE_CODE_FORCE_SESSION_PERSISTENCE=1
-# Unattended: auto mode (the PR is the human gate), and .fire/ readable from the
-# worktree so the first Read of the seed doesn't block on a prompt.
-exec claude -w "$name" -n "$name" --bg --permission-mode auto --add-dir "$repo/.fire" -- "$bootstrap"
+# Unattended: the firing session's permission mode (default auto; the PR is the human
+# gate) - a different mode class makes Claude Code hold every SendMessage to it for
+# approval. .fire/ readable from the worktree so the first Read of the seed doesn't block.
+exec claude -w "$name" -n "$name" --bg --permission-mode "$mode" --add-dir "$repo/.fire" -- "$bootstrap"

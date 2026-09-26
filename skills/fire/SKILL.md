@@ -113,8 +113,12 @@ identifier above.
 
 ## 3. Launch
 ```
-foundry-launch -Name <name> -SeedFile .fire/<name>.txt
+foundry-launch -Name <name> -SeedFile .fire/<name>.txt -PermissionMode <mode>
 ```
+`<mode>` = THIS session's permission mode (`default`, `acceptEdits`, `auto`,
+`bypassPermissions` — you know it from your own context; unsure → `auto`). The fired
+session must share its class, or every message you send it (§Send it work) is held for
+the user's approval in that session.
 `foundry-launch` is on PATH when the plugin is enabled (so the skill needn't know the
 plugin's install path). It derives the repo from git, fetches the default branch (never
 touching your checkout), composes the seed, and starts a **background** session in its
@@ -184,16 +188,20 @@ Its `state` decides:
   answer. The user's first.
 - `working` → wait; it's mid-change. Try again when it's `done`.
 - not listed → §Relaunch with that message.
+A `[Cross-session delivery notice]` saying the message was **held** → the two sessions'
+permission modes differ (fired from another mode, or `morning`/`next` running in a
+different one). Tell the user to approve it in the fired session (agent view → attach);
+don't resend — that queues a duplicate.
 
 ## Relaunch
 The session is gone (reboot, stopped, crashed) but the worktree isn't:
 1. Its `sessionId` is in `claude agents --json --all` (same cwd match) →
-   `claude --bg --permission-mode auto --add-dir "<absolute path of the repo>/.fire" --resume <sessionId> -- "<message>"`
-   (same flags as foundry-launch, or it blocks on a permission prompt) — it continues in the worktree with
+   `claude --bg --permission-mode <mode> --add-dir "<absolute path of the repo>/.fire" --resume <sessionId> -- "<message>"`
+   (same flags as foundry-launch, `<mode>` = this session's as in §3, or it blocks on a permission prompt) — it continues in the worktree with
    its context. Message: the work to send, or "continue from where you stopped; your
    brief is in <absolute path of the repo>/.fire/seed-<name>.txt" (absolute: `.fire/`
    lives in the main checkout, not in the worktree).
-2. No session record → `foundry-launch -Name <name> -SeedFile .fire/<name>.txt` again:
+2. No session record → `foundry-launch -Name <name> -SeedFile .fire/<name>.txt -PermissionMode <mode>` again:
    `claude -w <name>` reopens the existing worktree at its tip; add to the brief that the
    commits already there are its own earlier work to continue from. The issue stays
    `STATE_FIRING`; the §1 state gate doesn't apply to a relaunch. Stalled with no
