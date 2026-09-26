@@ -18,6 +18,7 @@ nothing is locked to one machine, and there's no separate brain folder.
 | **morning** | daily brief — verifies yesterday's Done issues (PR · Linear · read-only data/logs), what's due, what waits on you; closes merged work (→ Done, worktree cleaned up); opt-in autopilot enriches + fires up to `AUTOPILOT_MAX` no-think captures | reads all · autopilot Backlog → In Progress | Linear MCP · gh · subagents |
 | **batch** | enrich N issues in one sitting — autonomous research + drafts in parallel, one round of gated questions, one visual page, then fire the approved conflict-free set | Backlog → In Progress | enrich · fire · Artifacts |
 | **fire** | worktree → TDD build → QA gate (tests · `/code-review --fix` · `/security-review` when relevant · screenshots) → PR with proof (refuses blocked issues) | Todo → In Progress → In Review (morning moves merged work → Done) | launcher · ponytail |
+| **cast** | loose changes made on main → worktree off origin (the rest stays on local main) → fire's QA gate → PR | — (git only) | fire's gate · gh |
 | **version** | prints the installed foundry version (and, on request, whether a newer one is published) | — | launcher |
 
 Three label axes keep it clean: **input type** (`Foundry Type` group: Idea/Observation/Feedback

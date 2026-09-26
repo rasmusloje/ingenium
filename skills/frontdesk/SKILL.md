@@ -22,6 +22,7 @@ understood the same way. Reply in the user's language.
 | make ONE issue ready (plan, spec, scope) | `enrich` |
 | make SEVERAL ready in one sitting, then fire them | `batch` |
 | start building ONE ready issue | `fire` |
+| turn changes already made (on main, exploring) into a PR | `cast` |
 | know what to do right now / what's in flight / blocked | `next` |
 | start the day: what shipped, what's broken, what's due, autopilot | `morning` |
 | see everything / the backlog | `list` |
