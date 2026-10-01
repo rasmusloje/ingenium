@@ -61,7 +61,8 @@ Resolve by NAME via `list_issue_labels`; create missing via `create_issue_label`
 
 ## 7. Report
 Identifier + url, type, labels, source. If you deduped, say what you linked to. Nudge:
-UI/UX or the approach still open → optionally explore it first (`/foundry:explore`); enrich it
+UI/UX or the approach still open → optionally explore it first (`/foundry:explore`);
+something's wrong and the cause is unknown → `/foundry:investigate` first; enrich it
 (`/foundry:enrich`) when it's ready to become real.
 
 ## Style

@@ -76,7 +76,9 @@ Verdict per issue: ✅ looks fine · ⚠ suspect (the evidence, one line) · ? c
 would settle it). ✅ and ⚠ → comment on the issue `foundry verified: <✅|⚠> <one line> —
 <date>`; `?` gets no comment, so it's retried tomorrow until it falls out of the 14 days.
 - Each ⚠ → offer to capture a linked `Observation` — one yes files it, with
-  `**Source:** foundry morning ⚠ on <identifier>`.
+  `**Source:** foundry morning ⚠ on <identifier>`. Its next step is
+  `/foundry:investigate` (the root cause), not enrich — say so; don't start it without
+  a go.
 - A ⚠ on an `**Autopilot:**` issue is an **autopilot miss**, whether or not the
   Observation gets filed: label the autopilot issue itself `Autopilot miss` (create the
   label if absent) and comment `foundry autopilot miss: <why> — <date>` — once per
