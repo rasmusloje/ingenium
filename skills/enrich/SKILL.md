@@ -42,6 +42,11 @@ Read what shapes the answers first: the code it touches, and `CONTEXT.md` (or
 read that canvas too (Artifact `read`); its chosen journeys, screens and approach are
 settled, so grill only what's left. UI/UX or the approach still open and no design yet →
 mention `/foundry:explore` once as an option; it's optional, so never block on it.
+A `**Root cause:**` line → read its `## Investigation`; the cause is settled — plan the
+fix for that cause, and its repro becomes the first task's failing test. A **Bug** with
+no `**Root cause:**` whose cause the code you read doesn't prove → that is a gated
+question: `/foundry:investigate` first — recommended — or plan on the stated guess,
+recorded as `**Assumed cause:**` in the plan.
 Check how the repo proves things: its test runner and how tests are run. **None** → that
 is a gated question (a new dev dependency): add the stack's standard runner — recommended;
 it becomes `### Task 1` with one smoke test — or **manual proof**, where every acceptance

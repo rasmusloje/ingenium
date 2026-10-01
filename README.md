@@ -1,7 +1,7 @@
 # foundry
 
 A Claude Code plugin for everything before and around a coding session — Linear-native,
-and it **runs inside the product repo**. Capture a thought → (optionally) explore it → enrich it into a spec →
+and it **runs inside the product repo**. Capture a thought → (optionally) investigate or explore it → enrich it into a spec →
 fire a worktree session that ships a PR. Your brain lives in Linear, tagged as yours;
 nothing is locked to one machine, and there's no separate brain folder.
 
@@ -11,7 +11,8 @@ nothing is locked to one machine, and there's no separate brain folder.
 |---|---|---|---|
 | **frontdesk** | the front desk — talk to foundry in your own words (English, Danish also understood); it routes to the right skill or chains several; `/foundry:frontdesk` alone shows the menu | — | the skills below |
 | **capture** | thought → issue (one input type + your auto-labels, assigned to you; team-wide dedup; records a source) | → Backlog | Linear MCP |
-| **explore** *(optional)* | mainly UI/UX — user journeys + screens in the product's look — but also technical approaches side by side, on a design canvas until you pick a direction; canvas link saved on the issue | stays Backlog | Claude Design canvas |
+| **investigate** *(optional)* | find the root cause of something you see — reproduce, narrow, prove it with evidence; changes no code; root cause + investigation saved on the issue. Works on a raw symptom too — an issue is filed only if there's something to fix | stays Backlog (or no issue) | repo · read-only data/logs |
+| **explore** *(optional)* | mainly UI/UX — user journeys + screens in the product's look — but also technical approaches side by side, on a design canvas until you pick a direction or drop it; canvas link saved on the issue. Works on a loose idea too — an issue is filed only if the direction survives | stays Backlog (or no issue) | Claude Design canvas |
 | **enrich** | pick the work-kind it turns into, grill out the human-gated decisions (UI · data model · security · system design), plan it (grounded in the repo), trim it, cross-check it, review it as a visual HTML plan (mockups + implementation); plan + glossary/ADR additions saved back to Linear | Backlog → Todo | grilling · domain-modeling · ponytail · Artifacts |
 | **next** | the narrow read — what's ready & unblocked / finishable now / mid-flight / a conflict-free parallel batch | reads Todo · In Progress | Linear MCP |
 | **list** | the wide read — your whole foundry set grouped by stage, or the raw backlog (mine + unassigned) to adopt | reads all states | Linear MCP |

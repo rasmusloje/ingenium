@@ -18,6 +18,7 @@ understood the same way. Reply in the user's language.
 | The user wants to… | Skill |
 |---|---|
 | file a thought, idea, observation, feedback | `capture` |
+| find out why something happens / the root cause of something seen | `investigate` |
 | see how something should look / compare approaches, before planning | `explore` |
 | make ONE issue ready (plan, spec, scope) | `enrich` |
 | make SEVERAL ready in one sitting, then fire them | `batch` |
