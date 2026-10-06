@@ -11,12 +11,15 @@ printf '#!/usr/bin/env bash\ncat "%s/pr"\n' "$T" > "$T/bin/gh"
 printf '#!/usr/bin/env bash\nif [ "$1" = agents ]; then cat "%s/agents.json"; else echo "$*" >> "%s/claude.log"; fi\n' "$T" "$T" > "$T/bin/claude"
 chmod +x "$T/bin/"*; export PATH="$T/bin:$PATH"
 
-agents() {  # agents kind:state:id ...  (state "-" = none, as interactive rows have)
+agents() {  # agents kind:state:id ...  (interactive rows: no state, and a pid for an id)
   python3 - "$(win "$T/agents.json")" "$(win "$T/r/.claude/worktrees/his-1")" "$@" <<'PY'
 import json, sys
 out, wt, specs = sys.argv[1], sys.argv[2], sys.argv[3:]
-rows = [dict(zip(('kind', 'state', 'id'), s.split(':'))) for s in specs]
-for r in rows: r['cwd'] = wt; r['state'] = None if r['state'] == '-' else r['state']
+rows = []
+for s in specs:
+    kind, state, i = s.split(':')
+    if kind == 'interactive': rows.append({'kind': kind, 'pid': i, 'status': 'idle', 'cwd': wt})
+    else: rows.append({'kind': kind, 'state': None if state == '-' else state, 'id': i, 'cwd': wt})
 json.dump(rows, open(out, 'w'))
 PY
 }
@@ -35,7 +38,7 @@ check() {  # check <name> <want rc> <want worktrees left> [flag]
 }
 
 fresh; pr OPEN;                                             check "open PR refused" 1 2
-fresh; pr MERGED; agents background:done:bg1 interactive:-:i1; check "interactive session inside refused" 1 2
+fresh; pr MERGED; agents interactive:-:4242 background:done:bg1; check "interactive session inside refused" 1 2
 fresh; pr MERGED; agents background:working:bg1;            check "working session refused" 1 2
 fresh; pr MERGED; touch "$T/r/.claude/worktrees/his-1/x";   check "uncommitted work refused" 1 2
 fresh; pr MERGED; git -C "$T/r/.claude/worktrees/his-1" commit -q --allow-empty -m extra

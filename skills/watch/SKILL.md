@@ -78,6 +78,11 @@ notifies — not a pass, not a finished session, not a fix round. No such tool i
 session → the board is the only signal; say so once.
 
 ## 5. Sleep
+First, one more look at agent view for every session this sweep sent work to: `done`
+again with commits newer than its latest verdict → its round finished while the sweep
+ran. The watch reports changes from what it saw last (`done`), so it would stay silent —
+sweep that issue again (§2) before sleeping.
+
 Run `foundry-launch -Watch` with Bash `run_in_background: true` — one watch for every
 fired session in the repo; never start a second while one runs. It exits with a
 `foundry-watch <name>: <state>` line per session that is new, `done`, `blocked`,

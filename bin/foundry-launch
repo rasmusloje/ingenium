@@ -21,6 +21,13 @@ die() { echo "foundry-launch: $*" >&2; exit 1; }
 
 need() { [ $# -ge 2 ] || die "$1 needs a value"; }  # bash 3.2-safe (macOS): no ;;&
 
+# The product checkout - also when called from inside one of its .claude/worktrees (a
+# foreground build's session lives in one): .fire/ and the worktrees are only there.
+repo_root() {
+  local top; top="$(git rev-parse --show-toplevel 2>/dev/null)" || return 1
+  echo "${top%%/.claude/worktrees/*}"
+}
+
 name=""; seed=""; mode="auto"; resume=false; watch=false; cleanup=false; discard=false; here=false
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -48,7 +55,7 @@ if $watch; then
   # ponytail: polls claude agents every 60s, so a round that starts AND ends between two
   # polls is never seen (next/morning catch it) - switch to a push API if one appears.
   [ -z "$name" ] || die "-Watch takes no -Name: it watches every fired session in this repo"
-  repo="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a git repo"
+  repo="$(repo_root)" || die "not inside a git repo"
   mkdir -p "$repo/.fire"; fails=0
   # Prints "<worktree> <state>" per session to report; writes what it saw to
   # watch.state.next every round, also when nothing is reported - or done -> working ->
@@ -109,13 +116,13 @@ fi
 [ -n "$name" ] || die "-Name is required"
 
 # "<kind> <state> <id>" per session whose cwd is this issue's worktree. Pass --all to
-# include completed ones.
+# include completed ones. Interactive rows have no state and a pid instead of an id.
 sessions() {
   claude agents --json "$@" 2>/dev/null | python3 -c "
 import json, sys
 for a in json.load(sys.stdin):
     if (a.get('cwd') or '').replace('\\\\', '/').endswith('/.claude/worktrees/$name'):
-        print(a.get('kind'), a.get('state') or '-', a['id'])" 2>/dev/null
+        print(a.get('kind'), a.get('state') or '-', a.get('id') or a.get('pid') or '-')" 2>/dev/null
 }
 
 if $cleanup; then
@@ -124,7 +131,7 @@ if $cleanup; then
   # holds anything the merged PR didn't: uncommitted changes, or commits the PR never
   # had. -Discard (only on the user's explicit go) drops those leftovers, and also
   # clears a CLOSED-unmerged PR's worktree + remote branch for a drop or a redo.
-  repo="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a git repo"
+  repo="$(repo_root)" || die "not inside a git repo"
   wt="$repo/.claude/worktrees/$name"; branch="worktree-$name"
   read -r st num head <<EOF
 $(gh pr list --head "$branch" --state all --json state,number,headRefOid --jq '.[0] | "\(.state) \(.number) \(.headRefOid)"' 2>/dev/null)
@@ -173,7 +180,7 @@ if $resume; then
   exit 0
 fi
 
-repo="$(git rev-parse --show-toplevel 2>/dev/null)" || true
+repo="$(repo_root)" || true
 [ -n "$repo" ] && [ -d "$repo" ] || die "not inside a git repo - run this from the product repo."
 if ! $here; then
   [ -n "$seed" ] && [ -f "$seed" ] || die "-SeedFile is required for a fresh launch: ${seed:-<none>}"

@@ -33,6 +33,13 @@ here
   && [ "$(git -C "$T/r" worktree list | wc -l | tr -d ' ')" = 2 ] && [ "$(cd "$path" && pwd -P)" = "$(cd "$wt" && pwd -P)" ]
 ok "-Here twice is a no-op" $? "rc=$rc out=$out"
 
+# The foreground session lives in the worktree: a launcher call from there must still
+# mean the main checkout, not a repo nested inside the worktree.
+out="$(cd "$wt" && bash "$L" -Name his-1 -Here 2>&1)"; rc=$?
+[ "$rc" = 0 ] && [ ! -e "$wt/.fire" ] && [ ! -e "$wt/.claude" ] \
+  && [ "$(git -C "$T/r" worktree list | wc -l | tr -d ' ')" = 2 ]
+ok "-Here from inside the worktree resolves the main checkout" $? "rc=$rc out=$out"
+
 mkdir -p "$T/r/.claude/worktrees/his-2"; : > "$T/r/.claude/worktrees/his-2/leftover"
 (cd "$T/r" && bash "$L" -Name his-2 -Here >/dev/null 2>&1); rc=$?
 [ "$rc" != 0 ] && [ ! -e "$T/r/.fire/his-2.here" ]; ok "-Here refuses a leftover folder that is no worktree" $? "rc=$rc"
