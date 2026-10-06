@@ -63,17 +63,23 @@ if $watch; then
   # are out, so a watch killed mid-report repeats them instead of losing them.
   # Keyed by session id: two sessions can share one worktree. Only worktrees foundry
   # fired (they have a seed) count, so other background sessions don't wake the board.
+  # Paths compare as the OS does: case-insensitively on Windows only.
   watch_py="$(cat <<'PY'
 import json, os, sys
 repo = sys.argv[1]
 norm = lambda p: os.path.normcase(os.path.realpath(p))
-root, state = norm(os.path.join(repo, '.claude', 'worktrees')), os.path.join(repo, '.fire', 'watch.state')
+root, home = norm(os.path.join(repo, '.claude', 'worktrees')), norm(repo)
+state = os.path.join(repo, '.fire', 'watch.state')
 cur = {}
 for a in json.load(sys.stdin):
     cwd = (a.get('cwd') or '').rstrip('/\\')
-    wt = os.path.basename(cwd.replace('\\', '/'))
-    if a.get('kind') == 'background' and wt and norm(os.path.dirname(cwd)) == root \
-            and os.path.exists(os.path.join(repo, '.fire', 'seed-%s.txt' % wt)):
+    if a.get('kind') != 'background' or not cwd: continue
+    # A session that blocked or died before it reached its worktree still sits at the
+    # repo root: there only its name (the launcher's -n) says which fire it is.
+    if norm(os.path.dirname(cwd)) == root: wt = os.path.basename(cwd.replace('\\', '/'))
+    elif norm(cwd) == home: wt = a.get('name') or ''
+    else: continue
+    if wt and os.path.exists(os.path.join(repo, '.fire', 'seed-%s.txt' % wt)):
         cur[a['id']] = (wt, a.get('state') or 'unknown')
 last = {}
 if os.path.exists(state):
@@ -88,10 +94,12 @@ with open(state + '.next', 'w') as f:
     f.writelines('%s %s %s\n' % (i, wt, st) for i, (wt, st) in cur.items())
 PY
 )"
+  first=true
   while :; do
-    # Sleep FIRST: right after a message, the session still reads `done` until it picks
-    # the message up - checking at once would report stale state.
-    sleep "${FOUNDRY_WATCH_INTERVAL:-60}"
+    # Poll at once, then once a minute. A session that was just sent work still reads
+    # `done` until it picks the message up - that equals what was seen last, so nothing
+    # is reported, and its `working` is on record before it can finish again.
+    $first || sleep "${FOUNDRY_WATCH_INTERVAL:-60}"; first=false
     # Unreadable state (claude agents failing, python3 missing) must not spin forever.
     if ! out="$(claude agents --json 2>/dev/null | python3 -c "$watch_py" "$repo" 2>/dev/null)"; then
       fails=$((fails + 1))

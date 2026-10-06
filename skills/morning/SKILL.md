@@ -52,7 +52,9 @@ message and never relaunched; anything else about it is only listed. By the PR's
   merge) → *Waiting on you*: "merged with leftover work in `<worktree>` — follow-up PR,
   or discard?". **Follow-up** → send the session (fire §Send it work): "put the leftover
   work on a new branch off origin/<base> and open a PR for it". **Discard** → only on the
-  user's yes: `foundry-launch -Name <slug> -Cleanup -Discard`.
+  user's yes: `foundry-launch -Name <slug> -Cleanup -Discard`. It refuses because a
+  session is still open in the worktree (a foreground build's tab) → *Waiting on you*:
+  "close the tab for `<slug>` — it's cleaned up next morning".
 - **merged, session still `working`** → leave it until tomorrow; say so.
 - **closed, not merged** → don't touch it; *Waiting on you* with fire §Relaunch 3's
   choice (drop or redo).
@@ -92,7 +94,9 @@ Open issues in your set with a due date ≤ today + `DUE_SOON_DAYS`, overdue fir
 each, its stage and the one next action (enrich / fire / review the PR / blocked by X).
 
 ## 5. Waiting on you
-- **Open PRs** (from §2). Its session's `state` comes first (matched as in fire §Send it
+- **Open PRs** (from §2). A foreground build's PR (§2) is only listed — link, `risk:`
+  label, latest verdict — and nothing is sent or run for it; its own tab does that.
+  For the rest, the session's `state` comes first (matched as in fire §Send it
   work): `working` → leave it, it goes in the summary count; `blocked` → it's waiting on
   the user — list it, send nothing (a message would be read as the answer). Only when
   the session is `done` or gone, do what needs no human:

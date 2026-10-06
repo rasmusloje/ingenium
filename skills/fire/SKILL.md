@@ -35,6 +35,9 @@ A worktree with `.fire/<name>.here` is a **foreground build** (§Here), whatever
 view says: `fire <ISSUE> here` → resume it there (§Here; like a relaunch, the state gate
 below doesn't apply); plain `fire <ISSUE>` → ask once ("hand it to a background
 session?"), then delete the marker and §Relaunch.
+`fire <ISSUE> here` on a worktree a **dead** background session left behind → §Here
+takes it over in this tab: the commits already there are its starting point. Never
+while that session is live.
 **Refuse unless all hold:**
 - state == `STATE_READY` (Todo) with a signed-off plan or an `**Autopilot:**` line. Still
   Backlog → not enriched; offer `/foundry:enrich`.
@@ -171,7 +174,7 @@ first, before anything else. `fail` on an `**Autopilot:**` issue is an autopilot
 (label + comment as in §2 step 8, once per issue).
 
 **Fix loop — its state lives on the PR, not in any session's memory,** so whoever picks
-it up (this session, `next`, tomorrow's `morning`) makes the same call. Read the PR's
+it up (`watch`, `next`, tomorrow's `morning`) makes the same call. Read the PR's
 `foundry review:` comments and its commits:
 - **Latest verdict `pass`** → done; it waits on the user's merge.
 - **Commits newer than the latest verdict** → the findings may already be fixed:
@@ -213,6 +216,8 @@ A worktree with `.fire/<name>.here` is a foreground build (§Here) — the user'
 never send it anything.
 Find the author session in `claude agents --json`: `kind` = `background` and `cwd` ending
 in `.claude/worktrees/<name>` — match the cwd, never the name (a session can be renamed).
+One exception: a fired session that blocked or died before it reached its worktree still
+shows the repo root as `cwd` — there, `name` = `<name>` is the match.
 Its `state` decides:
 - `done` (idle) → `SendMessage` it: the findings or comments, one per line with
   `file:line`, plus "fix, re-run the QA gate, push, reply with what changed".
@@ -221,7 +226,7 @@ Its `state` decides:
 - `working` → wait; it's mid-change. Try again when it's `done`.
 - not listed → §Relaunch with that message.
 A `[Cross-session delivery notice]` saying the message was **held** → the two sessions'
-permission modes differ (fired from another mode, or `morning`/`next` running in a
+permission modes differ (fired from another mode, or `watch`/`morning`/`next` running in a
 different one). Tell the user to approve it in the fired session (agent view → attach);
 don't resend — that queues a duplicate.
 
@@ -249,7 +254,7 @@ the worktree isn't:
 
 ## Update against base
 Run by the session as the last QA step, and again whenever its branch falls behind
-because a sibling merged first — `morning` and `next` send it this when, after a
+because a sibling merged first — `watch`, `morning` and `next` send it this when, after a
 `git fetch`, `git merge-base --is-ancestor origin/<base> origin/worktree-<name>` fails, or
 `gh pr view <pr> --json mergeStateStatus` says `DIRTY`. Don't rely on `BEHIND` — GitHub
 only reports it when branch protection requires up-to-date branches, and two different
