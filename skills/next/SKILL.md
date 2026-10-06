@@ -41,7 +41,9 @@ claude agents --json
 
 Machine-wide, so match as fire §Send it work does: `kind` = `background` and `cwd`
 ending in this repo's `.claude/worktrees/<slug>` (`HIS-123` → `his-123`) — never by name.
-Report each issue by its row's `state`:
+`.fire/<slug>.here` exists → a **foreground build** in the user's own tab (fire §Here):
+report it as "foreground (own tab)", with its PR if it has one — never message or
+relaunch it. Otherwise report each issue by its row's `state`:
 - `working` — still building. Leave it.
 - `blocked` — **waiting on your input.** Lead with these; they are the ones costing time.
 - `done` — finished. Check its PR:
@@ -52,11 +54,12 @@ Report each issue by its row's `state`:
     `foundry-launch -Name <slug> -Cleanup`.
   - closed, not merged → the user's call (fire §Relaunch 3).
   - no PR → it stopped short: fire §5's *done without a PR*.
-- **no row** — the session is gone (reboot, stopped) but the worktree isn't → fire
-  §Relaunch.
+- **no row**, or `failed` — the session is gone (reboot, stopped, crashed) but the
+  worktree isn't → fire §Relaunch, on the user's go.
 
 To attach: `←` on an empty prompt for agent view, or `claude attach <id>`. Don't read
-`claude logs <id>` — raw ANSI screen capture, huge.
+`claude logs <id>` — raw ANSI screen capture, huge. `/foundry:watch` in a second tab
+runs this sweep continuously and keeps one board of it.
 
 `STATE_FIRING` with no session, no worktree and no PR = stalled. Say so plainly and offer
 fire §Relaunch 2.

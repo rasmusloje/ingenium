@@ -22,7 +22,8 @@ understood the same way. Reply in the user's language.
 | see how something should look / compare approaches, before planning | `explore` |
 | make ONE issue ready (plan, spec, scope) | `enrich` |
 | make SEVERAL ready in one sitting, then fire them | `batch` |
-| start building ONE ready issue | `fire` |
+| start building ONE ready issue (add "here" to build it in this tab) | `fire` |
+| keep an eye on everything in flight, from one tab | `watch` |
 | turn changes already made (on main, exploring) into a PR | `cast` |
 | know what to do right now / what's in flight / blocked | `next` |
 | start the day: what shipped, what's broken, what's due, autopilot | `morning` |
