@@ -36,8 +36,8 @@ view says: `fire <ISSUE> here` → resume it there (§Here; like a relaunch, the
 below doesn't apply); plain `fire <ISSUE>` → ask once ("hand it to a background
 session?"), then delete the marker and §Relaunch.
 `fire <ISSUE> here` on a worktree a **dead** background session left behind → §Here
-takes it over in this tab: the commits already there are its starting point. Never
-while that session is live.
+takes it over in this tab (the state gate below doesn't apply): the commits already
+there are its starting point. Never while that session is live.
 **Refuse unless all hold:**
 - state == `STATE_READY` (Todo) with a signed-off plan or an `**Autopilot:**` line. Still
   Backlog → not enriched; offer `/foundry:enrich`.
@@ -233,7 +233,7 @@ don't resend — that queues a duplicate.
 ## Relaunch
 The session is gone (reboot, stopped, crashed — no row, or a row in state `failed`) but
 the worktree isn't:
-1. Its `sessionId` is in `claude agents --json --all` (same cwd match) →
+1. Its `sessionId` is in `claude agents --json --all` (matched as in §Send it work) →
    `claude --bg --permission-mode <mode> --add-dir "<absolute path of the repo>/.fire" --resume <sessionId> -- "<message>"`
    (same flags as foundry-launch, `<mode>` = this session's as in §3, or it blocks on a permission prompt) — it continues in the worktree with
    its context. Message: the work to send, or "continue from where you stopped; your

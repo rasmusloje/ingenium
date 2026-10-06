@@ -40,7 +40,9 @@ claude agents --json
 ```
 
 Machine-wide, so match as fire §Send it work does: `kind` = `background` and `cwd`
-ending in this repo's `.claude/worktrees/<slug>` (`HIS-123` → `his-123`) — never by name.
+ending in this repo's `.claude/worktrees/<slug>` (`HIS-123` → `his-123`) — or, for a
+session that blocked or died before it reached its worktree, `cwd` = the repo root and
+`name` = `<slug>`. That one has a row: it is blocked or failed, not gone.
 `.fire/<slug>.here` exists → a **foreground build** in the user's own tab (fire §Here):
 report it as "foreground (own tab)", with its PR if it has one — never message or
 relaunch it. Otherwise report each issue by its row's `state`:

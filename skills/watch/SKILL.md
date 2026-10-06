@@ -32,6 +32,9 @@ fire §5's:
 - session `done`, no PR → fire §5's *done without a PR* (one nudge, once);
 - `working`, `blocked`, merged, closed → only read.
 
+Findings go to a session **once per verdict**: this tab already sent them and there is
+no newer commit → it hasn't picked them up yet; wait, don't send again.
+
 Two things this tab never does on its own:
 - **relaunch a dead session** (no row, or `failed`) — it sits under *needs you* until
   the user says "relaunch <ISSUE>" (fire §Relaunch);
