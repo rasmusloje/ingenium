@@ -32,8 +32,9 @@ Reply in the user's language (fall back to `LANGUAGE`). `get_issue`.
 worktree. A live session → report its state and stop — never start a second one in the
 same worktree. A worktree but no live session → §Relaunch, not a fresh fire.
 A worktree with `.fire/<name>.here` is a **foreground build** (§Here), whatever agent
-view says: `fire <ISSUE> here` → resume it there; plain `fire <ISSUE>` → ask once ("hand
-it to a background session?"), then delete the marker and §Relaunch.
+view says: `fire <ISSUE> here` → resume it there (§Here; like a relaunch, the state gate
+below doesn't apply); plain `fire <ISSUE>` → ask once ("hand it to a background
+session?"), then delete the marker and §Relaunch.
 **Refuse unless all hold:**
 - state == `STATE_READY` (Todo) with a signed-off plan or an `**Autopilot:**` line. Still
   Backlog → not enriched; offer `/foundry:enrich`.
@@ -196,7 +197,8 @@ THIS session does the building:
    prints the path — that is how a foreground build is resumed in a new tab.
 2. Enter that worktree with the EnterWorktree tool (`path` = the printed path). No such
    tool → stay where you are and use absolute paths under the worktree for every read,
-   edit and command.
+   edit and command. `foundry.config` and `.fire/` stay in the main checkout (both are
+   gitignored): from inside the worktree, reach them by absolute path.
 3. Mark it firing (§4), then follow the brief yourself: the tasks in order, the QA gate,
    the PR, the issue to `STATE_REVIEW`.
 4. PR open → run the **independent review** (§5) as a fresh subagent and post its

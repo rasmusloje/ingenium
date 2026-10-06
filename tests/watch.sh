@@ -60,6 +60,11 @@ agents a1:his-1:blocked;  says  "change while no watch ran is reported on next a
 forget; agents a1:his-1:working a2:his-1:blocked; run -Watch
 agents a1:his-1:working a2:his-1:done
                           says  "two sessions in one worktree both tracked" "foundry-watch his-1: done · PR https://pr/7"
+: > "$T/r/.fire/seed-his-3.txt"   # several lines in one round: none may lose its PR (CRLF from Windows python)
+forget; agents a1:his-1:done d1:his-3:done
+                          says  "two sessions done in one round both carry their PR" \
+                                "foundry-watch his-1: done · PR https://pr/7
+foundry-watch his-3: done · PR https://pr/7"
 forget; agents b1:his-2:blocked;  quiet "worktree without a seed ignored"
 forget; agents c1:@his-1:blocked; quiet "other repo's session ignored"
 

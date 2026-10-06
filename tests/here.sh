@@ -33,6 +33,14 @@ here
   && [ "$(git -C "$T/r" worktree list | wc -l | tr -d ' ')" = 2 ] && [ "$(cd "$path" && pwd -P)" = "$(cd "$wt" && pwd -P)" ]
 ok "-Here twice is a no-op" $? "rc=$rc out=$out"
 
+mkdir -p "$T/r/.claude/worktrees/his-2"; : > "$T/r/.claude/worktrees/his-2/leftover"
+(cd "$T/r" && bash "$L" -Name his-2 -Here >/dev/null 2>&1); rc=$?
+[ "$rc" != 0 ] && [ ! -e "$T/r/.fire/his-2.here" ]; ok "-Here refuses a leftover folder that is no worktree" $? "rc=$rc"
+
+echo brief > "$T/brief.txt"   # the fake claude starts nothing: only the launcher's own steps count
+(cd "$T/r" && bash "$L" -Name his-1 -SeedFile "$T/brief.txt" >/dev/null 2>&1)
+[ ! -e "$marker" ] && [ -f "$T/r/.fire/seed-his-1.txt" ]; ok "a background launch clears the marker" $? "marker still there"
+
 echo "MERGED 7 $tip" > "$T/pr"; mkdir -p "$T/r/.fire"; : > "$marker"
 (cd "$T/r" && bash "$L" -Name his-1 -Cleanup >/dev/null 2>&1); rc=$?
 [ "$rc" = 0 ] && [ ! -e "$marker" ] && [ ! -d "$wt" ]; ok "-Cleanup removes the marker" $? "rc=$rc"

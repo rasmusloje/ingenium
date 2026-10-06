@@ -50,8 +50,10 @@ if $watch; then
   [ -z "$name" ] || die "-Watch takes no -Name: it watches every fired session in this repo"
   repo="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a git repo"
   mkdir -p "$repo/.fire"; fails=0
-  # Prints "<worktree> <state>" per session to report; rewrites the state file every
-  # round, also when nothing is reported - or done -> working -> done would look unchanged.
+  # Prints "<worktree> <state>" per session to report; writes what it saw to
+  # watch.state.next every round, also when nothing is reported - or done -> working ->
+  # done would look unchanged. The loop below moves it into place only after the lines
+  # are out, so a watch killed mid-report repeats them instead of losing them.
   # Keyed by session id: two sessions can share one worktree. Only worktrees foundry
   # fired (they have a seed) count, so other background sessions don't wake the board.
   watch_py="$(cat <<'PY'
@@ -75,7 +77,7 @@ for i, (wt, st) in cur.items():
     if i not in last or (st != last[i][1] and st in ('done', 'blocked', 'failed')): print(wt, st)
 for i, (wt, st) in last.items():
     if i not in cur: print(wt, 'gone')
-with open(state, 'w') as f:
+with open(state + '.next', 'w') as f:
     f.writelines('%s %s %s\n' % (i, wt, st) for i, (wt, st) in cur.items())
 PY
 )"
@@ -90,15 +92,18 @@ PY
       continue
     fi
     fails=0
-    [ -n "$out" ] || continue
-    while read -r wt state; do
-      pr=""
-      [ "$state" != done ] || pr="$(gh pr list --head "worktree-$wt" --state all --json url --jq '.[0].url' 2>/dev/null)"
-      echo "foundry-watch $wt: $state${pr:+ · PR $pr}"
-    done <<EOF
+    if [ -n "$out" ]; then
+      while read -r wt state; do
+        state="${state%$'\r'}"  # Windows python ends every line but the last in CRLF
+        pr=""
+        [ "$state" != done ] || pr="$(gh pr list --head "worktree-$wt" --state all --json url --jq '.[0].url' 2>/dev/null)"
+        echo "foundry-watch $wt: $state${pr:+ · PR $pr}"
+      done <<EOF
 $out
 EOF
-    exit 0
+    fi
+    mv -f "$repo/.fire/watch.state.next" "$repo/.fire/watch.state"
+    [ -z "$out" ] || exit 0
   done
 fi
 [ -n "$name" ] || die "-Name is required"
@@ -193,7 +198,9 @@ if $here; then
   # lookup and every cwd match work unchanged. The marker tells watch, next and morning
   # that it is the user's own tab: listed, never messaged or relaunched.
   wt="$repo/.claude/worktrees/$name"
-  if [ ! -d "$wt" ]; then
+  # .git, not the directory: a leftover folder that is no worktree (a half-removed one)
+  # would have the build commit straight onto the main checkout's branch.
+  if [ ! -e "$wt/.git" ]; then
     if git -C "$repo" rev-parse --verify -q "worktree-$name" >/dev/null; then
       git -C "$repo" worktree add -q "$wt" "worktree-$name"
     else
@@ -210,6 +217,9 @@ fi
 repo_display="$repo"
 command -v cygpath >/dev/null 2>&1 && repo_display="$(cygpath -w "$repo")"
 mkdir -p "$repo/.fire"
+# A background session takes the build over: a marker left by an earlier foreground
+# build would make watch, next and morning skip its reviews and messages.
+rm -f "$repo/.fire/$name.here"
 composed="$repo/.fire/seed-$name.txt"
 {
   cat <<HEADER
