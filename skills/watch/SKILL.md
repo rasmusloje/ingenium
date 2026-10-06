@@ -32,8 +32,11 @@ fire §5's:
 - session `done`, no PR → fire §5's *done without a PR* (one nudge, once);
 - `working`, `blocked`, merged, closed → only read.
 
-Findings go to a session **once per verdict**: this tab already sent them and there is
-no newer commit → it hasn't picked them up yet; wait, don't send again.
+Findings go to a session **once per verdict** — never send the same ones again. Sent,
+and no newer commit yet: if the session hasn't answered and no later watch has reported
+it `done`, it hasn't picked them up — wait. If it has answered, or a later watch reports
+it `done`, the round ended without a commit (findings about the PR text or the risk
+label, or ones it disputes): re-review per fire §5 instead of waiting.
 
 Two things this tab never does on its own:
 - **relaunch a dead session** (no row, or `failed`) — it sits under *needs you* until
