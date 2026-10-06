@@ -34,14 +34,17 @@ Missing → the defaults below.
 
 **Who does what:** step 2 runs first (it feeds step 3). Then steps 3–6 **gather** in
 parallel subagents — they only read and return findings. Every action — Linear writes,
-reviews, `SendMessage`, enrich, fire, watches — is done by **this** session afterwards:
-subagents can't spawn agents, and a watch dies with the subagent that started it.
+reviews, `SendMessage`, enrich, fire — is done by **this** session afterwards: subagents
+can't spawn agents.
 
 ## 2. Close the loop — merged work
 A fired session never sees its PR merge, so this is where work finishes. For every
 worktree under `.claude/worktrees/` (`git worktree list`) and every issue in your set in
 `STATE_FIRING` / `STATE_REVIEW`, find the PR for `worktree-<slug>`
-(`gh pr list --head worktree-<slug> --state all --json number,state,url`):
+(`gh pr list --head worktree-<slug> --state all --json number,state,url`).
+A worktree with `.fire/<slug>.here` is a **foreground build** (fire §Here) — the user's
+own tab: its merged PR is closed and cleaned up like any other, but it is never sent a
+message and never relaunched; anything else about it is only listed. By the PR's state:
 - **merged**, and its session isn't `working` (matched as in fire §Send it work) → issue
   to `STATE_DONE` if it isn't already (Linear's GitHub integration may have done it),
   then `foundry-launch -Name <slug> -Cleanup`. It removes worktree, branch and session
@@ -49,7 +52,9 @@ worktree under `.claude/worktrees/` (`git worktree list`) and every issue in you
   merge) → *Waiting on you*: "merged with leftover work in `<worktree>` — follow-up PR,
   or discard?". **Follow-up** → send the session (fire §Send it work): "put the leftover
   work on a new branch off origin/<base> and open a PR for it". **Discard** → only on the
-  user's yes: `foundry-launch -Name <slug> -Cleanup -Discard`.
+  user's yes: `foundry-launch -Name <slug> -Cleanup -Discard`. It refuses because a
+  session is still open in the worktree (a foreground build's tab) → *Waiting on you*:
+  "close the tab for `<slug>` — it's cleaned up next morning".
 - **merged, session still `working`** → leave it until tomorrow; say so.
 - **closed, not merged** → don't touch it; *Waiting on you* with fire §Relaunch 3's
   choice (drop or redo).
@@ -89,7 +94,9 @@ Open issues in your set with a due date ≤ today + `DUE_SOON_DAYS`, overdue fir
 each, its stage and the one next action (enrich / fire / review the PR / blocked by X).
 
 ## 5. Waiting on you
-- **Open PRs** (from §2). Its session's `state` comes first (matched as in fire §Send it
+- **Open PRs** (from §2). A foreground build's PR (§2) is only listed — link, `risk:`
+  label, latest verdict — and nothing is sent or run for it; its own tab does that.
+  For the rest, the session's `state` comes first (matched as in fire §Send it
   work): `working` → leave it, it goes in the summary count; `blocked` → it's waiting on
   the user — list it, send nothing (a message would be read as the answer). Only when
   the session is `done` or gone, do what needs no human:
@@ -109,7 +116,8 @@ each, its stage and the one next action (enrich / fire / review the PR / blocked
   it in the issue's comments. The user answers in chat instead → post it as that reply
   and offer `/foundry:enrich` (or a `/foundry:batch` of the answered ones).
 - Leftover work and closed PRs from §2.
-- Fired sessions in `blocked` state — same read as `next` §3.
+- Fired sessions that are `blocked` or dead (`failed`, or no row) — same read as `next`
+  §3. A dead one is relaunched only on the user's go.
 - `STATE_READY` issues whose blockers just cleared.
 
 ## 6. Pick-up + autopilot
@@ -126,9 +134,8 @@ unanswered `foundry question:`, or came from a morning ⚠ (its `**Source:**` sa
 - Up to that budget, smallest first, footprints disjoint from each other **and** from
   work in flight (fire §1): run `/foundry:enrich` in **autopilot mode** (enrich
   §Autopilot), then `/foundry:fire` each, one launch after another. Invoking `morning`
-  is the go for these — no further confirmation. This session holds their watches; tell
-  the user once that keeping it open gets them the reviews live (closed → `next` or
-  tomorrow's morning catch up).
+  is the go for these — no further confirmation. No watch runs here: the control tab
+  (`/foundry:watch`) follows them — none open → `next` or tomorrow's morning catch up.
 - The rest of the easy ones → list as "quick to enrich" (suggest `/foundry:batch`).
 
 ## 7. Brief

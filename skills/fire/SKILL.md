@@ -5,13 +5,15 @@ description: >-
   git worktree seeded with the issue + its signed-off plan; the session builds, runs the
   QA gate and opens a PR. Use only on an explicit go for a specific issue: "fire ISSUE",
   "launch ISSUE", "start work on ISSUE", "kick off ISSUE", "build it now". Danish: "fyr
-  ISSUE af", "start ISSUE", "sæt ISSUE i gang", "byg den nu". Not enriched yet →
-  enrich; several prepared together → batch. foundry's execution end.
+  ISSUE af", "start ISSUE", "sæt ISSUE i gang", "byg den nu". "fire ISSUE here" (Danish:
+  "fyr ISSUE af her") builds it in this session instead of a background one. Not
+  enriched yet → enrich; several prepared together → batch. foundry's execution end.
 ---
 
 # foundry · fire
 
 A Ready, unblocked Linear issue → a live coding session in its own worktree → a PR.
+A background session by default; `fire <ISSUE> here` builds it in this one (§Here).
 
 ## Standing rule — explicit go only
 NEVER launch without an explicit "fire / launch / kick off / start work" for a
@@ -29,6 +31,13 @@ Reply in the user's language (fall back to `LANGUAGE`). `get_issue`.
 `claude agents --json` (matched as in §Send it work) or a `.claude/worktrees/<name>`
 worktree. A live session → report its state and stop — never start a second one in the
 same worktree. A worktree but no live session → §Relaunch, not a fresh fire.
+A worktree with `.fire/<name>.here` is a **foreground build** (§Here), whatever agent
+view says: `fire <ISSUE> here` → resume it there (§Here; like a relaunch, the state gate
+below doesn't apply); plain `fire <ISSUE>` → ask once ("hand it to a background
+session?"), then delete the marker and §Relaunch.
+`fire <ISSUE> here` on a worktree a **dead** background session left behind → §Here
+takes it over in this tab (the state gate below doesn't apply): the commits already
+there are its starting point. Never while that session is live.
 **Refuse unless all hold:**
 - state == `STATE_READY` (Todo) with a signed-off plan or an `**Autopilot:**` line. Still
   Backlog → not enriched; offer `/foundry:enrich`.
@@ -112,6 +121,7 @@ The session stands alone, but it CAN use the Linear MCP (available in the repo) 
 identifier above.
 
 ## 3. Launch
+`fire <ISSUE> here` → §Here instead; the rest of this section is the background default.
 ```
 foundry-launch -Name <name> -SeedFile .fire/<name>.txt -PermissionMode <mode>
 ```
@@ -133,24 +143,25 @@ for agent view — `Space` peeks at a row, `Enter` attaches, `←` comes back.
 Move the issue `STATE_READY` → `STATE_FIRING` (Todo → In Progress) and comment the
 worktree + branch (`worktree-<name>`).
 
-## 5. Watch it
-Right after marking it firing, arm a watch in THIS session, so the user doesn't have to
-poll: run `foundry-launch -Name <name> -Watch` with Bash `run_in_background: true`
-(one per fired issue). It checks agent view every minute and exits with one line
-the moment the session needs a human: `foundry-watch <name>: done|blocked|gone|error`,
-plus the PR url once one exists. When it returns, tell the user:
-- **done** with a PR → run the **independent review** (below), then report the PR link,
-  its risk label, the verdict, and whether the issue reached `STATE_REVIEW` (move it
-  there if the session didn't).
-- **done without a PR** → it stopped short. Message it once (§Send it work): "finish per
-  your brief and open the PR", re-arm. Still none → the user's, with what it did.
-- **blocked** → it's waiting on input: attach from agent view. Re-arm the watch once
-  the user says it's moving again.
-- **gone** → the session stopped without finishing → §Relaunch.
-- **error** → the watch can't read agent view; say so and check by hand (§Check on it).
+## 5. After the launch
+No watch runs in this session — the window you fire from stays one conversation. Tell
+the user one line: the control tab (`/foundry:watch`, run once in a second tab) picks it
+up; none open → `/foundry:next` shows it.
 
-The watch lives as long as this session does. Closed early → nothing is lost: `next`
-and `morning` run the missing review and fix loop for any PR without a verdict.
+What follows is the shared procedure for **whoever sweeps in-flight work** — `watch`,
+`next`, `morning` — by the session's `state` in agent view (§Check on it):
+- **done** with a PR → run the **independent review** (below), then the **fix loop**;
+  check the issue reached `STATE_REVIEW` (move it there if the session didn't).
+- **done without a PR** → it stopped short. Message it once (§Send it work): "finish per
+  your brief and open the PR". Still none when it's done again → the user's, with what
+  it did.
+- **blocked** → it's waiting on input: the user's — attach from agent view. Send nothing.
+- **gone** (no row) or **failed** → the session stopped without finishing: the user's
+  go, then §Relaunch. `watch` never relaunches on its own.
+- agent view unreadable (`foundry-watch: error`) → say so and check by hand (§Check on it).
+
+Nothing is lost when nobody is sweeping: review and fix-loop state live on the PR, so
+the next `watch`, `next` or `morning` picks up exactly where the last one stopped.
 
 **Independent review.** The author session graded its own work; this one doesn't share
 its context. Spawn a fresh subagent with only the Linear issue (plan, acceptance
@@ -163,14 +174,14 @@ first, before anything else. `fail` on an `**Autopilot:**` issue is an autopilot
 (label + comment as in §2 step 8, once per issue).
 
 **Fix loop — its state lives on the PR, not in any session's memory,** so whoever picks
-it up (this session, `next`, tomorrow's `morning`) makes the same call. Read the PR's
+it up (`watch`, `next`, tomorrow's `morning`) makes the same call. Read the PR's
 `foundry review:` comments and its commits:
 - **Latest verdict `pass`** → done; it waits on the user's merge.
 - **Commits newer than the latest verdict** → the findings may already be fixed:
   re-review, don't resend.
 - **Latest verdict `concerns` / `fail`, and it's the 1st or 2nd non-pass verdict** →
-  hand the findings to the author session (§Send it work), re-arm the watch, re-review
-  when it's done. That's at most **2 fix rounds**.
+  hand the findings to the author session (§Send it work) and re-review when it's done.
+  That's at most **2 fix rounds**.
 - **3rd non-pass verdict** → the loop is exhausted; it's the user's, with the open
   findings, `fail` first.
 The user's own PR comments are never capped — the user asked. "Fix the comments on
@@ -178,9 +189,35 @@ HIS-12": collect them with `gh pr view <pr> --comments` +
 `gh api repos/{owner}/{repo}/pulls/<n>/comments`, send them (§Send it work), re-review
 when it's done.
 
+## Here (foreground)
+`fire <ISSUE> here` — for an issue the user wants to steer while it's being built. The
+exception, not the default; `batch` ignores it. Same gates (§1) and same brief (§2), but
+THIS session does the building:
+1. `foundry-launch -Name <name> -Here` — fetches the default branch, creates the same
+   worktree a background fire would (`.claude/worktrees/<name>`, branch
+   `worktree-<name>`), writes the marker `.fire/<name>.here` and prints the worktree's
+   path as its last line. No session starts. On a worktree that already exists it only
+   prints the path — that is how a foreground build is resumed in a new tab.
+2. Enter that worktree with the EnterWorktree tool (`path` = the printed path). No such
+   tool → stay where you are and use absolute paths under the worktree for every read,
+   edit and command. `foundry.config` and `.fire/` stay in the main checkout (both are
+   gitignored): from inside the worktree, reach them by absolute path.
+3. Mark it firing (§4), then follow the brief yourself: the tasks in order, the QA gate,
+   the PR, the issue to `STATE_REVIEW`.
+4. PR open → run the **independent review** (§5) as a fresh subagent and post its
+   verdict, then the **fix loop** in this tab: you fix the findings yourself instead of
+   sending them. Same cap — at most 2 fix rounds, then it's the user's.
+
+The marker is what makes it foreground: `watch`, `next` and `morning` list the issue as
+"foreground (own tab)" and never message or relaunch it. `-Cleanup` removes it.
+
 ## Send it work
+A worktree with `.fire/<name>.here` is a foreground build (§Here) — the user's own tab:
+never send it anything.
 Find the author session in `claude agents --json`: `kind` = `background` and `cwd` ending
 in `.claude/worktrees/<name>` — match the cwd, never the name (a session can be renamed).
+One exception: a fired session that blocked or died before it reached its worktree still
+shows the repo root as `cwd` — there, `name` = `<name>` is the match.
 Its `state` decides:
 - `done` (idle) → `SendMessage` it: the findings or comments, one per line with
   `file:line`, plus "fix, re-run the QA gate, push, reply with what changed".
@@ -189,13 +226,14 @@ Its `state` decides:
 - `working` → wait; it's mid-change. Try again when it's `done`.
 - not listed → §Relaunch with that message.
 A `[Cross-session delivery notice]` saying the message was **held** → the two sessions'
-permission modes differ (fired from another mode, or `morning`/`next` running in a
+permission modes differ (fired from another mode, or `watch`/`morning`/`next` running in a
 different one). Tell the user to approve it in the fired session (agent view → attach);
 don't resend — that queues a duplicate.
 
 ## Relaunch
-The session is gone (reboot, stopped, crashed) but the worktree isn't:
-1. Its `sessionId` is in `claude agents --json --all` (same cwd match) →
+The session is gone (reboot, stopped, crashed — no row, or a row in state `failed`) but
+the worktree isn't:
+1. Its `sessionId` is in `claude agents --json --all` (matched as in §Send it work) →
    `claude --bg --permission-mode <mode> --add-dir "<absolute path of the repo>/.fire" --resume <sessionId> -- "<message>"`
    (same flags as foundry-launch, `<mode>` = this session's as in §3, or it blocks on a permission prompt) — it continues in the worktree with
    its context. Message: the work to send, or "continue from where you stopped; your
@@ -216,7 +254,7 @@ The session is gone (reboot, stopped, crashed) but the worktree isn't:
 
 ## Update against base
 Run by the session as the last QA step, and again whenever its branch falls behind
-because a sibling merged first — `morning` and `next` send it this when, after a
+because a sibling merged first — `watch`, `morning` and `next` send it this when, after a
 `git fetch`, `git merge-base --is-ancestor origin/<base> origin/worktree-<name>` fails, or
 `gh pr view <pr> --json mergeStateStatus` says `DIRTY`. Don't rely on `BEHIND` — GitHub
 only reports it when branch protection requires up-to-date branches, and two different
@@ -232,11 +270,11 @@ only reports it when branch protection requires up-to-date branches, and two dif
 ## Check on it
 Fired sessions stay alive in the background — attach from agent view. To report on them
 WITHOUT attaching, read `claude agents --json` and match as in §Send it work; each row
-has `state` (`working`, `done`, `blocked` = waiting on input). Don't read
-`claude logs <id>` — raw ANSI screen capture, huge.
+has `state` (`working`, `done`, `blocked` = waiting on input, `failed` = it died). Don't
+read `claude logs <id>` — raw ANSI screen capture, huge.
 
 `foundry-launch -Name <name> -Resume` just prints those instructions. `next` lists
-what's mid-flight.
+what's mid-flight; `/foundry:watch` in a second tab keeps that list current.
 
 ## Parallel
 Fire a conflict-free set (disjoint `Touches:`, none clashing with work in flight — §1)

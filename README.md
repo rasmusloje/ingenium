@@ -18,7 +18,8 @@ nothing is locked to one machine, and there's no separate brain folder.
 | **list** | the wide read — your whole foundry set grouped by stage, or the raw backlog (mine + unassigned) to adopt | reads all states | Linear MCP |
 | **morning** | daily brief — verifies yesterday's Done issues (PR · Linear · read-only data/logs), what's due, what waits on you; closes merged work (→ Done, worktree cleaned up); opt-in autopilot enriches + fires up to `AUTOPILOT_MAX` no-think captures; per-repo checks in `.claude/foundry-morning.md` | reads all · autopilot Backlog → In Progress | Linear MCP · gh · subagents |
 | **batch** | enrich N issues in one sitting — autonomous research + drafts in parallel, one round of gated questions, one visual page, then fire the approved conflict-free set | Backlog → In Progress | enrich · fire · Artifacts |
-| **fire** | worktree → TDD build → QA gate (tests · `/code-review --fix` · `/security-review` when relevant · screenshots) → PR with proof (refuses blocked issues) | Todo → In Progress → In Review (morning moves merged work → Done) | launcher · ponytail |
+| **fire** | worktree → TDD build → QA gate (tests · `/code-review --fix` · `/security-review` when relevant · screenshots) → PR with proof (refuses blocked issues). A background session by default; `fire … here` builds it in the tab you're in | Todo → In Progress → In Review (morning moves merged work → Done) | launcher · ponytail |
+| **watch** | the control tab — run once in a second tab: reviews and fix rounds for every fired session, one board (needs you · running · ready to merge · foreground), a desktop notification only when an issue needs you | reads In Progress · In Review | launcher · gh · Linear MCP |
 | **cast** | loose changes made on main → worktree off origin (the rest stays on local main) → fire's QA gate → PR | — (git only) | fire's gate · gh |
 | **version** | prints the installed foundry version (and, on request, whether a newer one is published) | — | launcher |
 
@@ -47,10 +48,13 @@ review, Linear for the store. foundry just sequences them against an issue.
   plan (private links, comments come back to the session). Without it, explore can't run
   and enrich opens a local HTML file instead.
 - **git + `claude` + `gh` + `python3`** — the launcher is one bash script (git-bash on Windows); it derives
-  the repo from git and fires a background session you watch in agent view; the firing
-  session also waits on it (`-Watch`) and reports back when it finishes or gets stuck.
+  the repo from git and fires a background session you watch in agent view. The window you
+  fire from stays quiet: the control tab (`/foundry:watch`) waits on every fired session
+  (`-Watch`) and runs their reviews.
 
-Self-check for the launcher's one destructive path (worktree cleanup): `bash tests/cleanup.sh`.
+Self-checks for the launcher: `bash tests/cleanup.sh` (worktree cleanup, its one
+destructive path), `bash tests/watch.sh` (what wakes the control tab), `bash tests/here.sh`
+(the worktree of a foreground build).
 
 ## Install — private, one repo
 

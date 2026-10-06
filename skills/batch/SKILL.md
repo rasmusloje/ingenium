@@ -64,5 +64,6 @@ saved issues smallest first:
   never block each other. `next` and `morning` offer it once that one is Done.
 
 ## 6. Report
-One table: issue · work kind · fired / blocked by X / explore first / investigate first / dropped. This
-session holds the watches (fire §5); keeping it open gets the reviews live.
+One table: issue · work kind · fired / blocked by X / explore first / investigate first / dropped. No
+watch runs here: the control tab (`/foundry:watch`) follows the fired ones — none open →
+`next` shows them.

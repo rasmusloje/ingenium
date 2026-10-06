@@ -3,8 +3,9 @@
 # can call `foundry-launch` without knowing the plugin's install path.
 #
 #   foundry-launch -Name his-123 -SeedFile .fire/his-123.txt [-PermissionMode auto]
+#   foundry-launch -Name his-123 -Here
 #   foundry-launch -Name his-123 -Resume
-#   foundry-launch -Name his-123 -Watch
+#   foundry-launch -Watch
 #   foundry-launch -Name his-123 -Cleanup [-Discard]
 #   foundry-launch -Version
 #
@@ -12,14 +13,22 @@
 # task brief. Watch it in agent view: `claude agents`, or press <- on an empty
 # prompt in any session. One bash script on every platform (git-bash on Windows):
 # `claude -w` creates AND trusts the worktree natively, which is what the old
-# PowerShell launcher hand-rolled.
+# PowerShell launcher hand-rolled. -Here makes the same worktree without a session, for
+# a build in the calling session; -Watch waits on every fired session in the repo.
 set -uo pipefail
 
 die() { echo "foundry-launch: $*" >&2; exit 1; }
 
 need() { [ $# -ge 2 ] || die "$1 needs a value"; }  # bash 3.2-safe (macOS): no ;;&
 
-name=""; seed=""; mode="auto"; resume=false; watch=false; cleanup=false; discard=false
+# The product checkout - also when called from inside one of its .claude/worktrees (a
+# foreground build's session lives in one): .fire/ and the worktrees are only there.
+repo_root() {
+  local top; top="$(git rev-parse --show-toplevel 2>/dev/null)" || return 1
+  echo "${top%%/.claude/worktrees/*}"
+}
+
+name=""; seed=""; mode="auto"; resume=false; watch=false; cleanup=false; discard=false; here=false
 while [ $# -gt 0 ]; do
   case "$1" in
     -Name|-name|--name)           need "$@"; name="$2"; shift 2 ;;
@@ -27,6 +36,7 @@ while [ $# -gt 0 ]; do
     -PermissionMode|-permissionmode|--permission-mode) need "$@"; mode="$2"; shift 2 ;;
     -Resume|-resume|--resume)     resume=true; shift ;;
     -Watch|-watch|--watch)        watch=true; shift ;;
+    -Here|-here|--here)           here=true; shift ;;
     -Cleanup|-cleanup|--cleanup)  cleanup=true; shift ;;
     -Discard|-discard|--discard)  discard=true; shift ;;
     -Version|-version|--version)
@@ -36,47 +46,91 @@ while [ $# -gt 0 ]; do
     *) die "unknown argument: $1" ;;
   esac
 done
-[ -n "$name" ] || die "-Name is required"
-
 if $watch; then
-  # Blocks until the fired session needs a human: finished (done), waiting on input
-  # (blocked) or no longer running (gone). Prints ONE line and exits, so the firing
-  # session runs it in the background and is woken exactly once.
-  # ponytail: polls claude agents every 60s; switch to a push API if one appears.
-  suffix="/.claude/worktrees/$name"; fails=0
+  # Blocks until a fired session in this repo needs a look: new, finished (done),
+  # waiting on input (blocked), failed, or no longer listed (gone). Prints one line per
+  # such session and exits, so the control tab runs it in the background and is woken
+  # once per change. What it saw last is in .fire/watch.state, so a change that happens
+  # while no watch is running is reported by the next one.
+  # ponytail: polls claude agents every 60s, so a round that starts AND ends between two
+  # polls is never seen (next/morning catch it) - switch to a push API if one appears.
+  [ -z "$name" ] || die "-Watch takes no -Name: it watches every fired session in this repo"
+  repo="$(repo_root)" || die "not inside a git repo"
+  mkdir -p "$repo/.fire"; fails=0
+  # Prints "<worktree> <state>" per session to report; writes what it saw to
+  # watch.state.next every round, also when nothing is reported - or done -> working ->
+  # done would look unchanged. The loop below moves it into place only after the lines
+  # are out, so a watch killed mid-report repeats them instead of losing them.
+  # Keyed by session id: two sessions can share one worktree. Only worktrees foundry
+  # fired (they have a seed) count, so other background sessions don't wake the board.
+  # Paths compare as the OS does: case-insensitively on Windows only.
+  watch_py="$(cat <<'PY'
+import json, os, sys
+repo = sys.argv[1]
+norm = lambda p: os.path.normcase(os.path.realpath(p))
+root, home = norm(os.path.join(repo, '.claude', 'worktrees')), norm(repo)
+state = os.path.join(repo, '.fire', 'watch.state')
+cur = {}
+for a in json.load(sys.stdin):
+    cwd = (a.get('cwd') or '').rstrip('/\\')
+    if a.get('kind') != 'background' or not cwd: continue
+    # A session that blocked or died before it reached its worktree still sits at the
+    # repo root: there only its name (the launcher's -n) says which fire it is.
+    if norm(os.path.dirname(cwd)) == root: wt = os.path.basename(cwd.replace('\\', '/'))
+    elif norm(cwd) == home: wt = a.get('name') or ''
+    else: continue
+    if wt and os.path.exists(os.path.join(repo, '.fire', 'seed-%s.txt' % wt)):
+        cur[a['id']] = (wt, a.get('state') or 'unknown')
+last = {}
+if os.path.exists(state):
+    for line in open(state):
+        p = line.split()
+        if len(p) == 3: last[p[0]] = (p[1], p[2])
+for i, (wt, st) in cur.items():
+    if i not in last or (st != last[i][1] and st in ('done', 'blocked', 'failed')): print(wt, st)
+for i, (wt, st) in last.items():
+    if i not in cur: print(wt, 'gone')
+with open(state + '.next', 'w') as f:
+    f.writelines('%s %s %s\n' % (i, wt, st) for i, (wt, st) in cur.items())
+PY
+)"
+  first=true
   while :; do
-    # Sleep FIRST: re-armed right after a message, the session still reads `done`
-    # until it picks the message up - checking at once would report stale state.
-    sleep 60
-    state="$(claude agents --json 2>/dev/null | python3 -c "
-import json, sys
-rows = [a for a in json.load(sys.stdin) if a.get('kind') == 'background'
-        and (a.get('cwd') or '').replace('\\\\', '/').endswith('$suffix')]
-print(rows[0].get('state', 'unknown') if rows else 'gone')" 2>/dev/null)" || state=""
+    # Poll at once, then once a minute. A session that was just sent work still reads
+    # `done` until it picks the message up - that equals what was seen last, so nothing
+    # is reported, and its `working` is on record before it can finish again.
+    $first || sleep "${FOUNDRY_WATCH_INTERVAL:-60}"; first=false
     # Unreadable state (claude agents failing, python3 missing) must not spin forever.
-    if [ -z "$state" ]; then
+    if ! out="$(claude agents --json 2>/dev/null | python3 -c "$watch_py" "$repo" 2>/dev/null)"; then
       fails=$((fails + 1))
-      [ "$fails" -lt 5 ] || { echo "foundry-watch $name: error - can't read claude agents --json (python3 missing?)"; exit 1; }
+      [ "$fails" -lt 5 ] || { echo "foundry-watch: error - can't read claude agents --json (python3 missing?)"; exit 1; }
       continue
     fi
     fails=0
-    case "$state" in
-      done|blocked|gone)
-        pr="$(gh pr list --head "worktree-$name" --state all --json url --jq '.[0].url' 2>/dev/null)"
-        echo "foundry-watch $name: $state${pr:+ · PR $pr}"
-        exit 0 ;;
-    esac
+    if [ -n "$out" ]; then
+      while read -r wt state; do
+        state="${state%$'\r'}"  # Windows python ends every line but the last in CRLF
+        pr=""
+        [ "$state" != done ] || pr="$(gh pr list --head "worktree-$wt" --state all --json url --jq '.[0].url' 2>/dev/null)"
+        echo "foundry-watch $wt: $state${pr:+ · PR $pr}"
+      done <<EOF
+$out
+EOF
+    fi
+    mv -f "$repo/.fire/watch.state.next" "$repo/.fire/watch.state"
+    [ -z "$out" ] || exit 0
   done
 fi
+[ -n "$name" ] || die "-Name is required"
 
 # "<kind> <state> <id>" per session whose cwd is this issue's worktree. Pass --all to
-# include completed ones.
+# include completed ones. Interactive rows have no state and a pid instead of an id.
 sessions() {
   claude agents --json "$@" 2>/dev/null | python3 -c "
 import json, sys
 for a in json.load(sys.stdin):
     if (a.get('cwd') or '').replace('\\\\', '/').endswith('/.claude/worktrees/$name'):
-        print(a.get('kind'), a.get('state') or '-', a['id'])" 2>/dev/null
+        print(a.get('kind'), a.get('state') or '-', a.get('id') or a.get('pid') or '-')" 2>/dev/null
 }
 
 if $cleanup; then
@@ -85,7 +139,7 @@ if $cleanup; then
   # holds anything the merged PR didn't: uncommitted changes, or commits the PR never
   # had. -Discard (only on the user's explicit go) drops those leftovers, and also
   # clears a CLOSED-unmerged PR's worktree + remote branch for a drop or a redo.
-  repo="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a git repo"
+  repo="$(repo_root)" || die "not inside a git repo"
   wt="$repo/.claude/worktrees/$name"; branch="worktree-$name"
   read -r st num head <<EOF
 $(gh pr list --head "$branch" --state all --json state,number,headRefOid --jq '.[0] | "\(.state) \(.number) \(.headRefOid)"' 2>/dev/null)
@@ -119,6 +173,7 @@ EOF
   fi
   [ -z "$tip" ] || git -C "$repo" branch -D "$branch" >/dev/null
   [ "$st" != CLOSED ] || git -C "$repo" push -q origin --delete "$branch" 2>/dev/null || true
+  rm -f "$repo/.fire/$name.here"
   echo "foundry-cleanup $name: removed worktree, branch and session"
   exit 0
 fi
@@ -129,15 +184,17 @@ if $resume; then
   echo "Session '$name' lives in agent view."
   echo "  press <- on an empty prompt (or run: claude agents), select '$name', Enter to attach"
   echo "  machine-readable: claude agents --json"
-  echo "  wait for it:      foundry-launch -Name $name -Watch"
+  echo "  wait for them:    foundry-launch -Watch   (every fired session in this repo)"
   exit 0
 fi
 
-repo="$(git rev-parse --show-toplevel 2>/dev/null)" || true
+repo="$(repo_root)" || true
 [ -n "$repo" ] && [ -d "$repo" ] || die "not inside a git repo - run this from the product repo."
-[ -n "$seed" ] && [ -f "$seed" ] || die "-SeedFile is required for a fresh launch: ${seed:-<none>}"
-# Absolute now: we cd into $repo before reading it.
-seed="$(cd "$(dirname "$seed")" && pwd)/$(basename "$seed")"
+if ! $here; then
+  [ -n "$seed" ] && [ -f "$seed" ] || die "-SeedFile is required for a fresh launch: ${seed:-<none>}"
+  # Absolute now: we cd into $repo before reading it.
+  seed="$(cd "$(dirname "$seed")" && pwd)/$(basename "$seed")"
+fi
 
 # Fetch the default branch so the worktree starts from fresh code. `claude -w`
 # branches from origin/HEAD (worktree.baseRef "fresh", the default), NOT from what
@@ -150,11 +207,34 @@ echo "Fetching origin/$base..."
 git -C "$repo" fetch origin "$base" || die   "git fetch failed (auth/network?). Launch aborted so the worktree isn't branched from
   stale base. Authenticate, run: git -C '$repo' fetch origin $base, then relaunch."
 
+if $here; then
+  # Foreground build: no session is started - the calling session enters the worktree
+  # and builds there. Same path and branch `claude -w` gives it, so -Cleanup, the PR
+  # lookup and every cwd match work unchanged. The marker tells watch, next and morning
+  # that it is the user's own tab: listed, never messaged or relaunched.
+  wt="$repo/.claude/worktrees/$name"
+  # .git, not the directory: a leftover folder that is no worktree (a half-removed one)
+  # would have the build commit straight onto the main checkout's branch.
+  if [ ! -e "$wt/.git" ]; then
+    if git -C "$repo" rev-parse --verify -q "worktree-$name" >/dev/null; then
+      git -C "$repo" worktree add -q "$wt" "worktree-$name"
+    else
+      git -C "$repo" worktree add -q --no-track "$wt" -b "worktree-$name" "origin/$base"
+    fi || die "could not create $wt"
+  fi
+  mkdir -p "$repo/.fire" && : > "$repo/.fire/$name.here"
+  if command -v cygpath >/dev/null 2>&1; then cygpath -w "$wt"; else echo "$wt"; fi
+  exit 0
+fi
+
 # Compose the full seed: worktree-context header + the task brief. Claude is told to
 # READ this file, so a long/multiline brief never touches the command line.
 repo_display="$repo"
 command -v cygpath >/dev/null 2>&1 && repo_display="$(cygpath -w "$repo")"
 mkdir -p "$repo/.fire"
+# A background session takes the build over: a marker left by an earlier foreground
+# build would make watch, next and morning skip its reviews and messages.
+rm -f "$repo/.fire/$name.here"
 composed="$repo/.fire/seed-$name.txt"
 {
   cat <<HEADER
