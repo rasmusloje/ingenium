@@ -54,7 +54,8 @@ review, Linear for the store. foundry just sequences them against an issue.
 
 Self-checks for the launcher: `bash tests/cleanup.sh` (worktree cleanup, its one
 destructive path), `bash tests/watch.sh` (what wakes the control tab), `bash tests/here.sh`
-(the worktree of a foreground build).
+(the worktree of a foreground build), `bash tests/launch.sh` (the model and effort a
+fired session starts on).
 
 ## Install — private, one repo
 

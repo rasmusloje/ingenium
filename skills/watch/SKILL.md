@@ -70,7 +70,8 @@ foreground (own tab)
   PR after the one nudge; PR closed without merging; a message held for approval in the
   fired session. Each line ends with the one thing to do.
 - **running** — `working`; a `concerns` fix round in progress; updating against base.
-- **ready to merge** — PR open, latest verdict `pass`; show its `risk:` label.
+- **ready to merge** — PR open, latest verdict `pass`; show its `risk:` label, and
+  `not run` when the verdict says the reviewer couldn't run it.
 - **foreground (own tab)** — the marker exists; add its PR once it has one.
 
 Merged PRs are not on the board: one trailing line, "N merged — `morning` closes them".

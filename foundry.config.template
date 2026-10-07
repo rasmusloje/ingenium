@@ -26,3 +26,9 @@ LIST_CYCLE_UNASSIGNED_TABLE = false   # add a separate table of unassigned issue
 DUE_SOON_DAYS  = 3   # "due soon" horizon in days
 AUTOPILOT_MAX  = 0   # no-think captures morning may auto-enrich AND fire per run; 0 = off
                      # (setup asks). Each autopilot miss in the last 14 days lowers it by one.
+
+# foundry:fire — optional; empty = your own default model / effort
+FIRE_MODEL     =     # model the fired session builds on: an alias or id (sonnet, opus, …)
+FIRE_EFFORT    =     # its effort: low | medium | high | xhigh | max
+REVIEW_MODEL   =     # model of the independent review: an alias (sonnet, opus, …)
+REVIEW_EFFORT  =     # its effort: low | medium | high | xhigh | max

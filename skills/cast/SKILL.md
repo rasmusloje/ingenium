@@ -68,4 +68,4 @@ the PR comes back with findings.
 ## 5. Report
 The PR link, its risk label, what stayed on local main, and the worktree path. Then run
 fire §5's **independent review** on the PR (the issue part doesn't apply — the reviewer
-gets the PR body + `gh pr diff`) and give the verdict.
+gets the PR body, `gh pr diff` and the worktree's path) and give the verdict.

@@ -25,7 +25,8 @@ the go. Every gate in §1 still applies.
 
 ## 1. Load config & the issue — the gate
 Read `foundry.config` from the repo root (`STATE_READY`, `STATE_FIRING`, `STATE_REVIEW`,
-`STATE_DONE`) — missing or holding `<placeholders>` → `/foundry:setup` first, and stop.
+`STATE_DONE`; optional `FIRE_MODEL`, `FIRE_EFFORT`, `REVIEW_MODEL`, `REVIEW_EFFORT`) —
+missing or holding `<placeholders>` → `/foundry:setup` first, and stop.
 Reply in the user's language (fall back to `LANGUAGE`). `get_issue`.
 **Fired before?** Look first, whatever the state: a session for it in
 `claude agents --json` (matched as in §Send it work) or a `.claude/worktrees/<name>`
@@ -123,12 +124,15 @@ identifier above.
 ## 3. Launch
 `fire <ISSUE> here` → §Here instead; the rest of this section is the background default.
 ```
-foundry-launch -Name <name> -SeedFile .fire/<name>.txt -PermissionMode <mode>
+foundry-launch -Name <name> -SeedFile .fire/<name>.txt -PermissionMode <mode> [-Model <model>] [-Effort <effort>]
 ```
 `<mode>` = THIS session's permission mode (`default`, `acceptEdits`, `auto`,
 `bypassPermissions` — you know it from your own context; unsure → `auto`). The fired
 session must share its class, or every message you send it (§Send it work) is held for
 the user's approval in that session.
+`-Model` / `-Effort` = `FIRE_MODEL` / `FIRE_EFFORT` — what the fired session builds on.
+A key that is empty or absent → leave its flag out: the session gets the user's own
+default. The user naming one for this fire ("fire HIS-12 with opus") wins over the config.
 `foundry-launch` is on PATH when the plugin is enabled (so the skill needn't know the
 plugin's install path). It derives the repo from git, fetches the default branch (never
 touching your checkout), composes the seed, and starts a **background** session in its
@@ -164,12 +168,34 @@ Nothing is lost when nobody is sweeping: review and fix-loop state live on the P
 the next `watch`, `next` or `morning` picks up exactly where the last one stopped.
 
 **Independent review.** The author session graded its own work; this one doesn't share
-its context. Spawn a fresh subagent with only the Linear issue (plan, acceptance
-criteria, **Decided** list) and `gh pr diff <pr>` — no seed, no session history. It
-checks: every `### Task N` done; nothing built outside the plan; every acceptance
-criterion really proven by `## Proof` (the test asserts the criterion, not something
-near it); the risk label fits the diff. Post the verdict as a PR comment headed
-`foundry review: pass | concerns | fail`, one line per finding. `fail` → tell the user
+its context, and it verifies the **result** — what the branch does — not the write-up.
+Spawn a fresh subagent with only the Linear issue (what was asked, plan, acceptance
+criteria, **Decided** list), the PR (`gh pr view <pr>` for the body, `gh pr diff <pr>`)
+and the worktree's absolute path — no seed, no session history. It runs on
+`REVIEW_MODEL` at `REVIEW_EFFORT` from `foundry.config` (the Agent tool's `model` /
+`effort`) — empty or absent → the model of whoever sweeps. It reads and runs; it never
+edits, commits or pushes.
+- **Run it first.** In the worktree, when its `HEAD` is the PR's head
+  (`gh pr view <pr> --json headRefOid`) and `git status` is clean: the full test suite,
+  and every command in `## How to try it` that needs no UI. No such worktree on this
+  machine → `gh pr checks <pr>`. Neither → the verdict's second line reads
+  `not run: <why>`, and the user is told with the verdict.
+- **Each acceptance criterion** → `met | partly | not met`, judged from what ran and
+  what the diff does — never from `## Proof` alone. Met means a test asserts the
+  criterion itself (not something near it) and that test passed here. Green tests are
+  not the proof: a criterion no test asserts is `not met`.
+- **The ask**: the change does what the issue asked for, also where the criteria are
+  silent.
+- **The plan**: every `### Task N` done; nothing built outside it; every entry under
+  `## Deviations` is one the brief allowed (§2 step 4) — not a decision on the UI, data
+  model, security or system design taken without asking.
+- **The code**: no correctness bug or regression in the diff — the author's
+  `/code-review` ran on its own model, this is the second opinion.
+- The risk label fits the diff.
+
+Post the verdict as a PR comment headed `foundry review: pass | concerns | fail`: one
+line per acceptance criterion with its status, then one line per finding. Any criterion
+`not met` → `fail`; any `partly` → `concerns` at least. `fail` → tell the user
 first, before anything else. `fail` on an `**Autopilot:**` issue is an autopilot miss
 (label + comment as in §2 step 8, once per issue).
 
@@ -234,12 +260,13 @@ don't resend — that queues a duplicate.
 The session is gone (reboot, stopped, crashed — no row, or a row in state `failed`) but
 the worktree isn't:
 1. Its `sessionId` is in `claude agents --json --all` (matched as in §Send it work) →
-   `claude --bg --permission-mode <mode> --add-dir "<absolute path of the repo>/.fire" --resume <sessionId> -- "<message>"`
-   (same flags as foundry-launch, `<mode>` = this session's as in §3, or it blocks on a permission prompt) — it continues in the worktree with
+   `claude --bg --permission-mode <mode> [--model <model>] [--effort <effort>] --add-dir "<absolute path of the repo>/.fire" --resume <sessionId> -- "<message>"`
+   (same flags as foundry-launch, `<mode>` = this session's as in §3, or it blocks on a permission prompt; model and effort as in §3) — it continues in the worktree with
    its context. Message: the work to send, or "continue from where you stopped; your
    brief is in <absolute path of the repo>/.fire/seed-<name>.txt" (absolute: `.fire/`
    lives in the main checkout, not in the worktree).
-2. No session record → `foundry-launch -Name <name> -SeedFile .fire/<name>.txt -PermissionMode <mode>` again:
+2. No session record → `foundry-launch -Name <name> -SeedFile .fire/<name>.txt -PermissionMode <mode>` again
+   (with `-Model` / `-Effort` as in §3):
    `claude -w <name>` reopens the existing worktree at its tip; add to the brief that the
    commits already there are its own earlier work to continue from. The issue stays
    `STATE_FIRING`; the §1 state gate doesn't apply to a relaunch. Stalled with no
