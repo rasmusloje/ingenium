@@ -67,7 +67,9 @@ if $watch; then
   # Keyed by session id: two sessions can share one worktree. Only worktrees foundry
   # fired (they have a seed) count, so other background sessions don't wake the board.
   # Paths compare as the OS does: case-insensitively on Windows only.
-  watch_py="$(cat <<'PY'
+  # read, not $(cat <<'PY'): bash 3.2 (macOS) scans a heredoc inside $(...) for quotes,
+  # so one apostrophe in the Python below would be a syntax error for the whole launcher.
+  IFS= read -r -d '' watch_py <<'PY'
 import json, os, sys
 repo = sys.argv[1]
 norm = lambda p: os.path.normcase(os.path.realpath(p))
@@ -96,7 +98,6 @@ for i, (wt, st) in last.items():
 with open(state + '.next', 'w') as f:
     f.writelines('%s %s %s\n' % (i, wt, st) for i, (wt, st) in cur.items())
 PY
-)"
   first=true
   while :; do
     # Poll at once, then once a minute. A session that was just sent work still reads
