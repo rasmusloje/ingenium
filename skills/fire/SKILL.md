@@ -62,7 +62,8 @@ HIS-123 → `his-123`; `.fire/` is gitignored). Include:
 - the `**Design:**` and `**Visual plan:**` links, if the description has them — they are
   the design reference; read them with the Artifact tool
 - say it outright: **the plan is already approved by the user** — go straight to
-  execution + **ponytail** (laziest thing that works). No re-planning. Stay on the plan:
+  execution. No re-planning. Build it **small and plain**: §Small and plain's rules go
+  in the brief, word for word. Stay on the plan:
   1. First, load every `### Task N` into the harness task list (one task each) — it is
      the checklist the session tracks against.
   2. Work them in order, test-first; mark a task done only when its named tests pass.
@@ -191,6 +192,10 @@ edits, commits or pushes.
   model, security or system design taken without asking.
 - **The code**: no correctness bug or regression in the diff — the author's
   `/code-review` ran on its own model, this is the second opinion.
+- **Small and plain** (§Small and plain): nothing the plan didn't ask for — an
+  abstraction with one implementation, an unused option, a new dependency for a few
+  lines, code the repo or the platform already had. A finding names the lines to cut or
+  what to use instead; taste is not a finding.
 - The risk label fits the diff.
 
 Post the verdict as a PR comment headed `foundry review: pass | concerns | fail`: one
@@ -278,6 +283,37 @@ the worktree isn't:
    `foundry-launch -Name <name> -Cleanup -Discard` — it removes the old session, the
    worktree and the local + remote branch, so a redo starts clean and its push isn't
    refused by the closed PR's history.
+
+## Small and plain
+How every foundry build is written: the brief carries these rules (§2), enrich trims the
+plan by them (enrich §4), the independent review checks them (§5).
+
+**Concise and plain over clever and over-engineered** — the smallest change that fully
+does what was asked, written so a reader gets it in one pass.
+
+Before adding anything, take the first that fully works:
+1. **Does it need to exist?** Nobody asked for it → leave it out and name it in one line.
+2. **Already in this codebase** — a helper, component, pattern → use it the way the code
+   around it does.
+3. **The standard library or the platform does it** → use that; the repo's own component
+   beats a native one.
+4. **An installed dependency does it** → use it. Never a new dependency for a few lines.
+5. **Otherwise** the least code that works, spelled out.
+
+- Small in the solution, complete in the change: every caller, test, fixture and config
+  the change reaches is finished.
+- Nothing "for later": no abstraction, wrapper, option or config nobody asked for — one
+  implementation needs no interface. Deleting beats adding. Keep the layers, names and
+  conventions the codebase already has.
+- Plain beats clever: a few obvious lines over one that needs decoding. Short is what a
+  reader gets at a glance, not the fewest characters. Comment only the why the code
+  can't show, in one line.
+- Two options the same size → the one that is right on the edge cases.
+- Code that is moved or merged keeps its error handling and validation.
+- A shortcut with a known limit gets a `shortcut:` comment naming the limit and when to
+  upgrade.
+- **Never cut:** validation at a trust boundary, error handling that prevents data loss,
+  security, accessibility, anything the plan asks for.
 
 ## Update against base
 Run by the session as the last QA step, and again whenever its branch falls behind

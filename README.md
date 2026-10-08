@@ -13,12 +13,12 @@ nothing is locked to one machine, and there's no separate brain folder.
 | **capture** | thought → issue (one input type + your auto-labels, assigned to you; team-wide dedup; records a source) | → Backlog | Linear MCP |
 | **investigate** *(optional)* | find the root cause of something you see — reproduce, narrow, prove it with evidence; changes no code; root cause + investigation saved on the issue. Works on a raw symptom too — an issue is filed only if there's something to fix | stays Backlog (or no issue) | repo · read-only data/logs |
 | **explore** *(optional)* | mainly UI/UX — user journeys + screens in the product's look — but also technical approaches side by side, on a design canvas until you pick a direction or drop it; canvas link saved on the issue. Works on a loose idea too — an issue is filed only if the direction survives | stays Backlog (or no issue) | Claude Design canvas |
-| **enrich** | pick the work-kind it turns into, grill out the human-gated decisions (UI · data model · security · system design), plan it (grounded in the repo), trim it, cross-check it, review it as a visual HTML plan (mockups + implementation); plan + glossary/ADR additions saved back to Linear | Backlog → Todo | grilling · domain-modeling · ponytail · Artifacts |
+| **enrich** | pick the work-kind it turns into, grill out the human-gated decisions (UI · data model · security · system design), plan it (grounded in the repo), trim it, cross-check it, review it as a visual HTML plan (mockups + implementation); plan + glossary/ADR additions saved back to Linear | Backlog → Todo | Artifacts · suggests `/grilling` / `/domain-modeling` when a spec stays uncertain |
 | **next** | the narrow read — what's ready & unblocked / finishable now / mid-flight / a conflict-free parallel batch | reads Todo · In Progress | Linear MCP |
 | **list** | the wide read — your whole foundry set grouped by stage, or the raw backlog (mine + unassigned) to adopt | reads all states | Linear MCP |
 | **morning** | daily brief — verifies yesterday's Done issues (PR · Linear · read-only data/logs), what's due, what waits on you; closes merged work (→ Done, worktree cleaned up); opt-in autopilot enriches + fires up to `AUTOPILOT_MAX` no-think captures; per-repo checks in `.claude/foundry-morning.md` | reads all · autopilot Backlog → In Progress | Linear MCP · gh · subagents |
 | **batch** | enrich N issues in one sitting — autonomous research + drafts in parallel, one round of gated questions, one visual page, then fire the approved conflict-free set | Backlog → In Progress | enrich · fire · Artifacts |
-| **fire** | worktree → TDD build → QA gate (tests · `/code-review --fix` · `/security-review` when relevant · screenshots) → PR with proof (refuses blocked issues). A background session by default; `fire … here` builds it in the tab you're in | Todo → In Progress → In Review (morning moves merged work → Done) | launcher · ponytail |
+| **fire** | worktree → TDD build → QA gate (tests · `/code-review --fix` · `/security-review` when relevant · screenshots) → PR with proof (refuses blocked issues). A background session by default; `fire … here` builds it in the tab you're in | Todo → In Progress → In Review (morning moves merged work → Done) | launcher · the *small and plain* build rule |
 | **watch** | the control tab — run once in a second tab: reviews and fix rounds for every fired session, one board (needs you · running · ready to merge · foreground), a desktop notification only when an issue needs you | reads In Progress · In Review | launcher · gh · Linear MCP |
 | **cast** | loose changes made on main → worktree off origin (the rest stays on local main) → fire's QA gate → PR | — (git only) | fire's gate · gh |
 | **version** | prints the installed foundry version (and, on request, whether a newer one is published) | — | launcher |
@@ -32,18 +32,19 @@ redundant.
 ## What foundry actually is
 
 A thin **spine** that runs in your product repo. It owns the two integrations nobody
-else does — capturing into Linear and firing a seeded worktree — and **borrows
-everything smart**: grilling + domain-modeling for the interview and the glossary/ADRs,
-ponytail for restraint, an HTML artifact for human
-review, Linear for the store. foundry just sequences them against an issue.
+else does — capturing into Linear and firing a seeded worktree — and keeps the rest
+small: its own interview for the human-gated decisions (a `/grilling` or
+`/domain-modeling` round is suggested when a spec stays uncertain), one build rule every
+fired session carries — **small and plain**: concise and plain over clever and
+over-engineered — an HTML artifact for human review, Linear for the store.
 
 ## Prerequisites
 
 - **Linear MCP** — the store (connected in Claude Code, e.g. the claude.ai Linear connector; one-time login). Available to
   fired worktree sessions too, so they can move states + comment the PR.
 - *(recommended)* **[mattpocock-skills](https://github.com/mattpocock/skills)** — `grilling` +
-  `domain-modeling`: enrich's interview, and the `CONTEXT.md` glossary + ADRs it proposes.
-- *(recommended)* **[ponytail](https://github.com/DietrichGebert/ponytail)** — the laziness counterweight.
+  `domain-modeling`: foundry never invokes them; enrich suggests one when a spec stays
+  uncertain, and you run it.
 - **Claude Code's Artifact tool** — explore puts the design canvas there, enrich the visual
   plan (private links, comments come back to the session). Without it, explore can't run
   and enrich opens a local HTML file instead.

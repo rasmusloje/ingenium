@@ -20,7 +20,7 @@ or **look — this may be broken**. Nothing informational for its own sake.
 `STATE_FIRING`, `STATE_REVIEW`, `STATE_DONE`, `LANGUAGE`. Missing or holding
 `<placeholders>` → `/foundry:setup` first, and stop. Optional: `DUE_SOON_DAYS`
 (default 3), `AUTOPILOT_MAX` (default **0** — autopilot stays off until setup or the user
-turns it on).
+turns it on), `GATHER_MODEL` (the model the gather subagents below run on).
 **Repo playbook (optional):** `.claude/foundry-morning.md` in the repo root, committed so
 every machine shares it — free text, conventionally `## Verify with` (the sources §3 uses,
 before any it discovers), `## Also check` (extra checks: run each in §3's gather; one
@@ -33,9 +33,11 @@ Missing → the defaults below.
 `LINEAR_USER_ID`) — the same set `list` shows.
 
 **Who does what:** step 2 runs first (it feeds step 3). Then steps 3–6 **gather** in
-parallel subagents — they only read and return findings. Every action — Linear writes,
-reviews, `SendMessage`, enrich, fire — is done by **this** session afterwards: subagents
-can't spawn agents.
+parallel subagents — they only read and return findings. Those of steps 3–5 run on
+`GATHER_MODEL` (the Agent tool's `model`) — empty or absent → this session's model, which
+step 6's always use: picking no-think issues is a judgement, not a lookup. Every action
+— Linear writes, reviews, `SendMessage`, enrich, fire — is done by **this** session
+afterwards: subagents can't spawn agents.
 
 ## 2. Close the loop — merged work
 A fired session never sees its PR merge, so this is where work finishes. For every

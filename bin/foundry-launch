@@ -55,7 +55,7 @@ if $watch; then
   # such session and exits, so the control tab runs it in the background and is woken
   # once per change. What it saw last is in .fire/watch.state, so a change that happens
   # while no watch is running is reported by the next one.
-  # ponytail: polls claude agents every 60s, so a round that starts AND ends between two
+  # shortcut: polls claude agents every 60s, so a round that starts AND ends between two
   # polls is never seen (next/morning catch it) - switch to a push API if one appears.
   [ -z "$name" ] || die "-Watch takes no -Name: it watches every fired session in this repo"
   repo="$(repo_root)" || die "not inside a git repo"
@@ -151,7 +151,7 @@ EOF
   if [ "${st:-}" != MERGED ] && ! { $discard && [ "${st:-}" = CLOSED ]; }; then
     die "PR for $branch is ${st:-missing}, not merged - left in place."
   fi
-  # ponytail: an attached *background* session looks like any other; only open
+  # shortcut: an attached *background* session looks like any other; only open
   # interactive sessions and working ones are detectable, so those block.
   busy="$(sessions | awk '$1 == "interactive" || $2 == "working" { printf "%s ", $3 }')"
   [ -z "$busy" ] || die "a session is still active in $wt (${busy% }) - left in place."

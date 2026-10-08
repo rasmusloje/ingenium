@@ -34,12 +34,14 @@ Linear** — anything enrich would stop for comes back as a question instead:
 - **needs-you items**, each with a recommendation: take over an issue that's someone
   else's (enrich §1); UI or approach still open with no design → explore first, or
   decide it here; a Bug whose cause isn't proven → investigate first, or plan on the
-  assumed cause (enrich §3); genuinely two issues → the split.
+  assumed cause (enrich §3); the spec too uncertain to draft → `/grilling` or
+  `/domain-modeling` first (enrich §3); genuinely two issues → the split.
 
 ## 3. One grilling round for all
 All the gated questions and needs-you items in one message, grouped by issue, numbered
 `HIS-12.1`, `HIS-12.2` … so the user can answer tersely ("all recommended except 12.2 →
-…"). An issue sent to explore or investigate leaves the batch for now; say so.
+…"). An issue sent to explore, investigate or a grilling round leaves the batch for
+now; say so.
 Issues with **no** questions skip this and follow enrich's autopilot path. Follow-ups
 only where an answer opens a new gated question.
 
@@ -64,6 +66,6 @@ saved issues smallest first:
   never block each other. `next` and `morning` offer it once that one is Done.
 
 ## 6. Report
-One table: issue · work kind · fired / blocked by X / explore first / investigate first / dropped. No
+One table: issue · work kind · fired / blocked by X / explore first / investigate first / grill first / dropped. No
 watch runs here: the control tab (`/foundry:watch`) follows the fired ones — none open →
 `next` shows them.

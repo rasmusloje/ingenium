@@ -18,8 +18,8 @@ fix — enrich then plans against the cause, not the symptom. Explore looks forw
 should it be); investigate looks back (why is it like this).
 
 ## 1. Load config & the subject
-`foundry.config` (repo root): `LANGUAGE`; reply in the user's language (fall back to
-`LANGUAGE`). Two ways to call it:
+`foundry.config` (repo root): `LANGUAGE`, optional `GATHER_MODEL`; reply in the user's
+language (fall back to `LANGUAGE`). Two ways to call it:
 - **An issue, optionally + text** — `get_issue`. Works on any issue and changes no state
   or labels. The text is the angle: what was just seen, a suspicion to check, where to
   look — it steers, the issue is the context.
@@ -54,8 +54,9 @@ plausibility:
 Keep asking why until the answer is something a change would fix — where it shows is
 rarely where it starts. The cause must explain **every** part of the symptom (why only
 sometimes, why only these rows); a part left unexplained → still narrowing. Broad
-reading → subagents. Stop when it's proven or the cheap checks are spent: `unknown` is a
-valid result — name the one check that would settle it.
+reading → subagents, on `GATHER_MODEL` (the Agent tool's `model`; empty or absent → this
+session's) — they fetch, the narrowing stays here. Stop when it's proven or the cheap
+checks are spent: `unknown` is a valid result — name the one check that would settle it.
 
 ## 5. Verdict
 - **Defect** — the root cause with `file:line` and the evidence. Confidence: `proven`

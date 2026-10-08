@@ -32,3 +32,6 @@ FIRE_MODEL     =     # model the fired session builds on: an alias or id (sonnet
 FIRE_EFFORT    =     # its effort: low | medium | high | xhigh | max
 REVIEW_MODEL   =     # model of the independent review: an alias (sonnet, opus, …)
 REVIEW_EFFORT  =     # its effort: low | medium | high | xhigh | max
+
+# foundry:morning / enrich / investigate — optional; empty = the session's own model
+GATHER_MODEL   =     # model of the read-only lookup subagents: an alias (haiku, sonnet, …)

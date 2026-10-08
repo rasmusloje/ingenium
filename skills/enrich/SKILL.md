@@ -17,8 +17,8 @@ is where a thought **turns into** a Feature / Bug / Improvement.
 
 ## 1. Load config & the issue
 `foundry.config` (at the repo root): `LINEAR_USER_ID`, `AUTO_LABELS`, `WORK_KINDS`, `STATE_CAPTURED`,
-`STATE_READY`, `LANGUAGE`. Missing or holding `<placeholders>` → `/foundry:setup` first,
-and stop. Reply in the user's language (fall back to `LANGUAGE`). `get_issue`. Two entry
+`STATE_READY`, `LANGUAGE`; optional `GATHER_MODEL`. Missing or holding `<placeholders>` →
+`/foundry:setup` first, and stop. Reply in the user's language (fall back to `LANGUAGE`). `get_issue`. Two entry
 paths — detect which:
 - **A foundry capture** — in `STATE_CAPTURED` with an input `Foundry Type`. **Keep the Foundry
   Type** — it's the origin (a shipped Bug still shows it came from an Observation you made).
@@ -36,7 +36,7 @@ One of `WORK_KINDS`. If it genuinely splits, fan out: keep this issue as the **p
 its own work kind, and set **blocked-by** relations for real ordering. Default: a single
 issue that evolves — split only when it's real.
 
-## 3. Grill → plan  (grilling · domain-modeling)
+## 3. Grill → plan
 Read what shapes the answers first: the code it touches, and `CONTEXT.md` (or
 `CONTEXT-MAP.md`) and `docs/adr/` if they exist. A `**Design:**` link in the description →
 read that canvas too (Artifact `read`); its chosen journeys, screens and approach are
@@ -52,7 +52,7 @@ is a gated question (a new dev dependency): add the stack's standard runner — 
 it becomes `### Task 1` with one smoke test — or **manual proof**, where every acceptance
 criterion gets a concrete manual check (command or clicks + expected output) and the plan
 says `**Proof:** manual`, which `fire` honours.
-1. **grilling** + **domain-modeling**, together — but only on **human-gated** decisions.
+1. **Grill and model the domain**, together — but only on **human-gated** decisions.
    Split every open decision in two:
    - **Human-gated — ask:** anything that changes the **UI** (what the user sees or does),
      the **data model** (schema, persisted fields, DTOs/contracts others depend on),
@@ -64,7 +64,8 @@ says `**Proof:** manual`, which `fire` honours.
      libraries already in the repo, test layout: pick the obvious option and list it as a
      one-line **Decided** entry (decision · why) so the user can overrule it at review.
    None of the gated kind open → ask nothing, go straight to the plan. Facts come from the
-   repo via subagents (already running as one, e.g. inside `batch`? read it directly),
+   repo via subagents (already running as one, e.g. inside `batch`? read it directly) —
+   on `GATHER_MODEL` (the Agent tool's `model`; empty or absent → this session's) —
    never from the user; fuzzy terms get challenged against the
    glossary and the code. **Data beats opinion:** when a question can be settled by real
    data (does this value occur, how many rows, which shape is actually stored), look for
@@ -73,9 +74,18 @@ says `**Proof:** manual`, which `fire` honours.
    write, migration or DDL; prefer a replica/non-prod if there's a choice; only
    aggregates or shapes go into Linear or the visual plan, never personal data. No access
    → say which query would settle it and ask. Out come the decisions + testable **acceptance criteria**.
-   (Those skills not installed → this paragraph is the method.)
-   enrich runs on the main checkout, so domain-modeling's files go into a **Docs** block
-   instead of the repo: each resolved term as `**Term**: 1–2 sentence definition` +
+   This paragraph is the method — foundry never invokes the `grilling` or
+   `domain-modeling` skills itself. **The spec stays uncertain** → suggest the one that
+   fits, once, in one line; the user runs it, and enrich carries on from what it settles:
+   - `/grilling` — the intent itself is unclear (what is wanted, for whom, what done
+     looks like), or a round of answers keeps opening new gated questions;
+   - `/domain-modeling` — a term means two things, clashes with `CONTEXT.md` or the
+     code, or the area has no glossary at all.
+   Not in this session's skill list → don't mention it. The user says no → carry on with
+   the rounds above.
+   enrich runs on the main checkout, so the glossary and ADRs — also the ones a
+   `/domain-modeling` run settles — go into a **Docs** block instead of the repo: each
+   resolved term as `**Term**: 1–2 sentence definition` +
    `_Avoid_: synonyms`, and each ADR — only for a decision that's hard to reverse,
    surprising without context and a real trade-off — as a title + 1–3 sentences
    (context, decision, why), unnumbered. `fire` writes them in the PR.
@@ -83,10 +93,12 @@ says `**Proof:** manual`, which `fire` honours.
    **Files:**, what changes, and the test(s) that prove it (red/green TDD, YAGNI, DRY),
    grounded in the actual repo code. The plan's home is Linear (step 7), not a repo file.
 
-## 4. Trim  (ponytail)
-Cut speculative scope; prefer stdlib / native / an already-installed dep over new code;
-collapse to the laziest version that still meets the intent. Trim BEFORE the human
-review, so no annotation is spent on scope that's about to be cut.
+## 4. Trim  (fire §Small and plain)
+The plan is held to the rule the build is held to. Walk every task down its ladder: cut
+what nobody asked for; what the repo, the standard library, the platform or an installed
+dependency already does replaces new code; what's left is the smallest version that
+still meets the intent — never at the cost of its **Never cut** line. Trim BEFORE the
+human review, so no annotation is spent on scope that's about to be cut.
 
 ## 5. Cross-check  (speckit's /analyze, inline)
 Fix the trimmed plan in place before anyone reviews it:

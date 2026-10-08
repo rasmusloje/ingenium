@@ -14,10 +14,9 @@ Write `foundry.config` at the product-repo root and prepare your team's Linear
 taxonomy. Run first, once per repo (the config is gitignored; your data lives in Linear).
 
 ## 0. Prereqs — the enrich toolchain
-Recommended, not required: mattpocock-skills (grilling, domain-modeling) sharpen
-enrich's interview, and ponytail keeps enrich's trim and fire's builds lean. foundry
-works without them — enrich §3 spells out the method — so if they're missing, mention
-`/plugin install` once and carry on. Required: `git`, `gh` (logged in: `gh auth status`),
+Recommended, not required: mattpocock-skills (`grilling`, `domain-modeling`). foundry
+never invokes them — enrich §3 spells out its own method — but enrich suggests one when
+a spec stays uncertain, so if they're missing, mention them once and carry on. Required: `git`, `gh` (logged in: `gh auth status`),
 `python3` (check it runs — `python3 -c 1` — Windows' Store stub exists but doesn't) and
 the Linear MCP; stop and say which is missing.
 
