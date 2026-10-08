@@ -53,7 +53,7 @@ relaunch it. Otherwise report each issue by its row's `state`:
     verdict count on the PR decides the rest); behind base or `DIRTY` → send fire's
     *Update against base*. Then report the link, `risk:` label and latest verdict.
   - merged → `morning` closes it, or do it now: issue to `STATE_DONE` +
-    `foundry-launch -Name <slug> -Cleanup`.
+    `foundry-launch -Name <slug> -Cleanup` (Bash tool, never PowerShell).
   - closed, not merged → the user's call (fire §Relaunch 3).
   - no PR → it stopped short: fire §5's *done without a PR*.
 - **no row**, or `failed` — the session is gone (reboot, stopped, crashed) but the

@@ -134,8 +134,10 @@ the user's approval in that session.
 `-Model` / `-Effort` = `FIRE_MODEL` / `FIRE_EFFORT` — what the fired session builds on.
 A key that is empty or absent → leave its flag out: the session gets the user's own
 default. The user naming one for this fire ("fire HIS-12 with opus") wins over the config.
-`foundry-launch` is on PATH when the plugin is enabled (so the skill needn't know the
-plugin's install path). It derives the repo from git, fetches the default branch (never
+`foundry-launch` is a bash script on the **Bash** tool's PATH when the plugin is enabled
+(so the skill needn't know the plugin's install path) — every `foundry-launch` call, here
+and in the other skills, runs with the Bash tool, never PowerShell (Windows: not on its
+PATH). It derives the repo from git, fetches the default branch (never
 touching your checkout), composes the seed, and starts a **background** session in its
 own worktree (`.claude/worktrees/<name>`, branch `worktree-<name>`, created and trusted
 by `claude -w`). It prints a session id and returns at once — no window opens.

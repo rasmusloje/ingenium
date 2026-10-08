@@ -49,7 +49,7 @@ own tab: its merged PR is closed and cleaned up like any other, but it is never 
 message and never relaunched; anything else about it is only listed. By the PR's state:
 - **merged**, and its session isn't `working` (matched as in fire §Send it work) → issue
   to `STATE_DONE` if it isn't already (Linear's GitHub integration may have done it),
-  then `foundry-launch -Name <slug> -Cleanup`. It removes worktree, branch and session
+  then `foundry-launch -Name <slug> -Cleanup` (Bash tool, never PowerShell). It removes worktree, branch and session
   only when nothing would be lost. It refuses (uncommitted work, or commits after the
   merge) → *Waiting on you*: "merged with leftover work in `<worktree>` — follow-up PR,
   or discard?". **Follow-up** → send the session (fire §Send it work): "put the leftover
