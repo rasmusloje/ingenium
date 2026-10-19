@@ -27,6 +27,7 @@ understood the same way. Reply in the user's language.
 | turn changes already made (on main, exploring) into a PR | `cast` |
 | know what to do right now / what's in flight / blocked | `next` |
 | start the day: what shipped, what's broken, what's due, autopilot | `morning` |
+| find the issues about a topic, and how ready each is | `find` |
 | see everything / the backlog | `list` |
 | configure foundry | `setup` |
 | know the installed version | `version` |

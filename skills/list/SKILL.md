@@ -6,7 +6,7 @@ description: >-
   to adopt via enrich. Use when the user says "list my foundry issues", "show
   everything", "what's captured", "list the backlog", "what's unassigned". Danish: "vis
   alt", "vis min backlog", "hvad har jeg liggende", "hvad er ikke tildelt". Only what's
-  runnable now → next; the day's brief → morning.
+  runnable now → next; the issues about one topic → find; the day's brief → morning.
 ---
 
 # foundry · list
