@@ -20,6 +20,7 @@ understood the same way. Reply in the user's language.
 | file a thought, idea, observation, feedback | `capture` |
 | find out why something happens / the root cause of something seen | `investigate` |
 | see how something should look / compare approaches, before planning | `explore` |
+| a short pitch — what to do about it, and is it worth it — before planning | `propose` |
 | make ONE issue ready (plan, spec, scope) | `enrich` |
 | make SEVERAL ready in one sitting, then fire them | `batch` |
 | start building ONE ready issue (add "here" to build it in this tab) | `fire` |

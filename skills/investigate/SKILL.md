@@ -72,8 +72,8 @@ More than one thing going on → a verdict for each.
 ## 6. Save
 **On an issue** — at the top of the description `**Root cause:** <one line> (<confidence>)`,
 and a `## Investigation` section: symptom · repro steps · cause with `file:line` ·
-evidence · ruled out · fix direction in one line (a direction, not a plan — that's
-enrich). Any other verdict → the same section with that verdict and no `**Root cause:**`
+evidence · ruled out · fix direction in one line (a direction, not a plan — `propose`
+pitches it, `enrich` plans it). Any other verdict → the same section with that verdict and no `**Root cause:**`
 line. Keep state and labels; never close or move the issue without a go.
 
 **No issue** — the findings go in the chat. A defect (or a change worth making) → offer
@@ -84,4 +84,5 @@ Several things → one issue each.
 
 ## 7. Report
 Verdict, cause, confidence and evidence, one line each; what's still open. Next is
-`/foundry:enrich`, which plans the fix on this cause — don't start it without a go.
+`/foundry:enrich` (or `/foundry:propose` first, to pitch the fix and weigh it), which
+plans the fix on this cause — don't start it without a go.

@@ -41,8 +41,9 @@ Group by pipeline stage in order — **Captured / Ready / Firing / Review / Done
 group; within a group sort by estimate (smallest first). Per issue: identifier · title ·
 Foundry Type (if any) · work kind (if any) · estimate. The move each stage implies:
 - **Captured** → `enrich` it — optionally `explore` it first if UI/UX or the approach is
-  still open (no `**Design:**` link yet), or `investigate` it first if something's broken
-  and the cause is unknown (no `**Root cause:**` line yet).
+  still open (no `**Design:**` link yet), `investigate` it first if something's broken
+  and the cause is unknown (no `**Root cause:**` line yet), or `propose` it first if the
+  value or what to do is unclear (`**Value:** open`, no `**Proposal:**` yet).
 - **Ready** → `fire` it (or ask `next` for the best one).
 - **Firing** → attach in agent view (`claude agents --json` for live state) / check its PR.
 - **Review / Done** → informational. **Done** (and Canceled) are a **count only**, never a

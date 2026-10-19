@@ -4,7 +4,7 @@
   "plugins": [
     {
       "name": "foundry",
-      "description": "Linear-native capture → investigate / explore → enrich → fire, plus a morning brief and batch enrich. Capture ideas/observations into Linear, find root causes, design the UX on a canvas, grill and spec them as a visual HTML plan, then launch a worktree that ships a PR.",
+      "description": "Linear-native capture → investigate / explore / propose → enrich → fire, plus a morning brief and batch enrich. Capture ideas/observations into Linear, find root causes, design the UX on a canvas, grill and spec them as a visual HTML plan, then launch a worktree that ships a PR.",
       "source": { "source": "url", "url": "https://github.com/rasmusloje/foundry.git" },
       "homepage": "https://github.com/rasmusloje/foundry"
     }

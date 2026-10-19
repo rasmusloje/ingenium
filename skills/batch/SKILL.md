@@ -35,7 +35,8 @@ Linear** — anything enrich would stop for comes back as a question instead:
   else's (enrich §1); UI or approach still open with no design → explore first, or
   decide it here; a Bug whose cause isn't proven → investigate first, or plan on the
   assumed cause (enrich §3); the spec too uncertain to draft → `/grilling` or
-  `/domain-modeling` first (enrich §3); genuinely two issues → the split.
+  `/domain-modeling` first (enrich §3); genuinely two issues → the split; no value
+  anyone can state → drop (enrich §3).
 
 ## 3. One grilling round for all
 All the gated questions and needs-you items in one message, grouped by issue, numbered

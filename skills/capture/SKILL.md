@@ -35,7 +35,16 @@ Record where the thought came from when it isn't your own in-the-moment note. Fo
 **ask**. Store it as a `**Source:** …` line at the top of the description (e.g. "sales
 call w/ Acme, 2026-07-15").
 
-## 4. Dedup — team-wide (the killer step)
+## 4. Value
+Who gains what if this gets built — the line every later step checks. For an **Idea** or
+**Feedback**, write `**Value:** <who> — <before> → <after>` under the `Source:` line. Who
+is the **end user** or the **admin** (you); maintainer-only work (refactor, tooling, tech
+debt) counts only through an effect you'd notice ("changing X touches one file, not
+five"). Infer it from the thought; unsure → ask once ("who gains what?") with your guess
+as the recommended answer. The user can skip it → `**Value:** open`; enrich won't plan
+it until it's settled. An **Observation** has no action implied yet → no Value line.
+
+## 5. Dedup — team-wide (the killer step)
 Check the **whole team**, not only your issues: `search` / `list_issues` on the summary.
 Three verdicts:
 - **new** → create.
@@ -45,24 +54,25 @@ Three verdicts:
   surfacing ("we've already got this coming") is a main payoff.
 When unsure, show the candidate and let the user choose.
 
-## 5. Ensure labels (idempotent)
+## 6. Ensure labels (idempotent)
 Resolve by NAME via `list_issue_labels`; create missing via `create_issue_label` (team
 `LINEAR_TEAM_ID`): every `AUTO_LABELS`, and the one `TYPES` value (a "Foundry Type"-group member
 — exclusive). Setup usually made these already.
 
-## 6. Create the issue
+## 7. Create the issue
 `save_issue` with:
 - `team`        = `LINEAR_TEAM_ID`
 - `title`       = one tight line — the summary (if you can't, it's two issues).
-- `description` = the raw thought (+ the `Source:` line), in its language.
+- `description` = the raw thought (+ the `Source:` and `Value:` lines), in its language.
 - `assignee`    = `LINEAR_USER_ID` — **always you**.
 - `labels`      = [every `AUTO_LABELS` id, + the one type id].
 - `state`       = `STATE_CAPTURED` (Backlog).
 
-## 7. Report
-Identifier + url, type, labels, source. If you deduped, say what you linked to. Nudge:
+## 8. Report
+Identifier + url, type, labels, source, value. If you deduped, say what you linked to. Nudge:
 UI/UX or the approach still open → optionally explore it first (`/foundry:explore`);
-something's wrong and the cause is unknown → `/foundry:investigate` first; enrich it
+something's wrong and the cause is unknown → `/foundry:investigate` first; the value or
+what to do about it still unclear → `/foundry:propose` first; enrich it
 (`/foundry:enrich`) when it's ready to become real.
 
 ## Style

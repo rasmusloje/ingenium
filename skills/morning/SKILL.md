@@ -124,7 +124,7 @@ each, its stage and the one next action (enrich / fire / review the PR / blocked
 
 ## 6. Pick-up + autopilot
 From the `STATE_CAPTURED` issues in your set, find the **no-think** ones: small, the
-intent is unambiguous, and research (code + data) turns up **no human-gated decision**
+intent and the value are unambiguous (enrich §3), and research (code + data) turns up **no human-gated decision**
 (UI, data model, security, system design, no test runner — see enrich §3). Ambiguity
 counts as a question. Never pick an issue that carries `Autopilot miss`, has an
 unanswered `foundry question:`, or came from a morning ⚠ (its `**Source:**` says so).

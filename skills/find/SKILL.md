@@ -44,7 +44,8 @@ Where it stands and the one move it implies — list §3a's stage moves, with ne
 top:
 - **Captured** → `enrich`; `explore` first if UI/UX or the approach is open (no
   `**Design:**` link), `investigate` first if something's broken and the cause is
-  unknown (no `**Root cause:**` line).
+  unknown (no `**Root cause:**` line), `propose` first if the value or what to do is
+  unclear (`**Value:** open`, no `**Proposal:**`).
 - **Ready** → **fireable** only if next §2 would offer it: no open `blocked-by` whose
   blocker isn't `STATE_DONE`, not a split parent, `Touches:` clashing with nothing in
   flight. Otherwise say what stops it — "blocked by HIS-x", "split — fire its
@@ -57,8 +58,8 @@ top:
 
 ## 4. Report
 Most relevant first. Per hit: identifier · title · state · verdict (**fireable** /
-**blocked by X** / **enrich** / **explore → enrich** / **investigate → enrich** / **in
-flight** / **done**) · one line on why it matched when the title doesn't say. Nothing
+**blocked by X** / **enrich** / **explore → enrich** / **investigate → enrich** /
+**propose → enrich** / **in flight** / **done**) · one line on why it matched when the title doesn't say. Nothing
 relevant → say so, and offer `/foundry:capture` for it.
 
 Then **stop.** End with the obvious next step as an offer ("fire HIS-12?", "enrich

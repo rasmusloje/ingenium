@@ -68,4 +68,5 @@ stays a private link unless the user asks to delete it.
 
 ## 6. Report
 The link, the chosen direction (or that it was dropped), what's still open. Next is
-`/foundry:enrich`, which plans on this design — don't start it without a go.
+`/foundry:enrich` (or `/foundry:propose` first, if what it's worth is still open), which
+plans on this design — don't start it without a go.
