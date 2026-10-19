@@ -53,18 +53,20 @@ ones left out, one line per issue:
 
 ```
 needs you
-  PRO-210  blocked · waiting on your answer   claude attach <id>
-  PRO-205  PR #88 · risk:high · review fail   fix round 1 of 2 running
-  PRO-212  session gone                       say "relaunch PRO-212"
+  PRO-210  Checkout total ignores the voucher     blocked · waiting on your answer   claude attach <id>
+  PRO-205  Export orders as CSV                   PR #88 · risk:high · review fail   fix round 1 of 2 running
+  PRO-212  Nightly sync retries on 429            session gone                       say "relaunch PRO-212"
 running
-  PRO-211  working
-  PRO-208  fix round 1 of 2
+  PRO-211  Search: typo-tolerant product names    working
+  PRO-208  Settings page loads user prefs once…   fix round 1 of 2
 ready to merge
-  PRO-204  PR #87 · risk:low · review pass
+  PRO-204  Login link expires after 15 minutes    PR #87 · risk:low · review pass
 foreground (own tab)
-  PRO-199
+  PRO-199  Onboarding checklist on the dashboard
 ```
 
+- Every line: the identifier, then its Linear title (cut to 40 characters, `…` when
+  cut, padded so the columns line up), then the rest.
 - **needs you** — session `blocked`; latest verdict `fail` (also while its fix round
   runs — the line says so); fix loop exhausted; session gone or `failed`; done without a
   PR after the one nudge; PR closed without merging; a message held for approval in the
