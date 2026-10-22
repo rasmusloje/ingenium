@@ -61,7 +61,8 @@ message and never relaunched; anything else about it is only listed. By the PR's
 - **closed, not merged** → don't touch it; *Waiting on you* with fire §Relaunch 3's
   choice (drop or redo).
 - **no PR** → session `working` / `blocked` → step 5 handles it; session `done` → fire
-  §5's *done without a PR*; no session → fire §Relaunch.
+  §5's *done without a PR*; no session → fire §Relaunch — unless it is **queued**
+  stacked (`.fire/<slug>.stack`, no worktree): fire §Stacked's *Keeping it current*.
 - **open** → step 5.
 Then any **split parent** in your set whose sub-issues are all `STATE_DONE` → move it to
 `STATE_DONE` too; it's never fired itself, so nothing else would.
@@ -110,7 +111,9 @@ each, its stage and the one next action (enrich / fire / review the PR / blocked
     user's comments are never capped);
   - behind base (after `git fetch`, `git merge-base --is-ancestor origin/<base>
     origin/worktree-<slug>` fails) or `DIRTY` → send the session fire's
-    *Update against base* (fire §Send it work).
+    *Update against base* (fire §Send it work). In a stack (fire §Stacked: its own
+    `.fire/<slug>.stack`, or one naming it as `parent=`) → fire §Stacked's *Keeping it
+    current* instead.
   Then list each PR that needs the user: link, `risk:` label, latest verdict — exhausted
   loops and `risk:high` first. A PR being fixed or updated isn't waiting on the user:
   it goes in the summary count.

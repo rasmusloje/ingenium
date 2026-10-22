@@ -67,11 +67,15 @@ To attach: `←` on an empty prompt for agent view, or `claude attach <id>`. Don
 runs this sweep continuously and keeps one board of it.
 
 `STATE_FIRING` with no session, no worktree and no PR = stalled. Say so plainly and offer
-fire §Relaunch 2.
+fire §Relaunch 2 — unless `.fire/<slug>.stack` exists: then it is **queued** stacked
+(fire §Stacked) — report "queued on <PARENT-ID>", and launch it if its parent's PR is open.
+An issue in a stack (fire §Stacked: its own marker, or one naming it as `parent=`) → fire
+§Stacked's *Keeping it current*, not the behind-base check.
 
 ## 4. Blocked (why)
 `STATE_READY` issues that DO have open blockers → show what each waits on, so nothing
-looks stuck for no reason.
+looks stuck for no reason. Exactly one open blocker, already in flight, with no stacked
+child yet → offer "fire it stacked on <PARENT-ID>?" (fire §Stacked) — on the go, fire it.
 
 ## 5. Parallel batch (on request)
 "give me N at once": from the runnable set, greedily pick issues whose `Touches:`
