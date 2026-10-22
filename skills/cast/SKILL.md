@@ -53,14 +53,15 @@ From here on, work only inside `.claude/worktrees/<slug>` (absolute paths, `git 
 
 ## 4. QA gate + PR
 Run fire §2 steps 5–7 in this session, against the worktree — the full gate, nothing
-skipped: tests + lint/typecheck, `/code-review high --fix` (two rounds max),
+skipped: affected tests + lint/typecheck (the full suite only when the repo has no PR
+CI), `/code-review high --fix` (two rounds max),
 `/security-review` when relevant, `/run` + screenshots for UI, **tests have teeth**,
 update against base. Exploratory work usually has no tests yet → write them now, one per
 behaviour the change adds, before the teeth check. No test runner → fire's manual proof.
 Commit in small logical commits (message says what + why), `git push -u origin
 worktree-<slug>`, `gh pr create` with fire's body — risk line first, `## Proof`,
 `## Review`, `## How to try it` (`## Deviations` doesn't apply: there was no plan) — and
-the risk label.
+the risk label. Then fire §2 step 9: wait for PR CI and fix it if it goes red.
 Last, write `.fire/<slug>.txt` (gitignored): the PR url, what the change does, and
 "follow fire §2 steps 5–7 for any fix". It's the brief `morning` / `next` relaunch from if
 the PR comes back with findings.

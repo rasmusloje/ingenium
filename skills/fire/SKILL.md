@@ -75,8 +75,13 @@ HIS-123 → `his-123`; `.fire/` is gitignored). Include:
      security or system design** → stop and ask. Any other deviation from the plan → do
      it and list it under `## Deviations` in the PR.
   5. **QA gate — before the PR opens, nothing skipped:**
-     - the full test suite + the repo's lint/typecheck, green;
-     - `/code-review high --fix` on the branch diff, then re-run the tests; a second
+     - the **affected tests** + the repo's lint/typecheck, green. Affected = the new tests
+       and the existing ones covering the files the branch changed: the test project of
+       each changed project/package, narrowed with the runner's filter when it is large.
+       The full suite is CI's job — the repo runs CI on pull requests (a workflow with a
+       `pull_request` trigger) → leave it to CI (step 9); no PR CI → run the full suite
+       once, as the gate's last test run;
+     - `/code-review high --fix` on the branch diff, then re-run the affected tests; a second
        round if the first fixed anything. Findings still open after two rounds go in
        the PR, not silently dropped;
      - the diff touches auth, permissions, secrets, input handling or the data model →
@@ -86,15 +91,19 @@ HIS-123 → `his-123`; `.fire/` is gitignored). Include:
      - **tests have teeth** — commit, then take the production change away: every
        non-test file the branch changed goes back to its base version
        (`git checkout $(git merge-base HEAD origin/<base>) -- <file>`), every non-test
-       file the branch *added* is deleted. Run the new tests: they must **fail** — on an
-       assertion where the language allows; a missing-module error only counts for a
-       test of a brand-new file. Restore with `git checkout HEAD -- .` and check
+       file the branch *added* is deleted. Run only the new tests (the runner's filter,
+       their own test project): they must **fail** — on an assertion where the language
+       allows; a missing-module or compile error only counts for a test of a brand-new
+       file. In a compiled language one missing type breaks the whole test project, so
+       for the tests of changed files take away less — the changed method bodies, not
+       the files — until it compiles and they fail on an assertion. Restore with
+       `git checkout HEAD -- .` and check
        `git status` is clean. A test that passes without the change proves nothing — fix it;
      - plan says **manual proof** (enrich §3: no test runner) → skip TDD and the teeth
        check; instead run each acceptance criterion's manual check yourself and capture
        the output or a screenshot for `## Proof`. Risk is at least `risk:medium`;
-     - last: **update against base** (§Update against base below), re-run the tests if it
-       changed anything.
+     - last: **update against base** (§Update against base below), re-run the affected
+       tests if it changed anything.
   6. The PR body proves it works — a reviewer can merge off it without re-deriving:
      `## Proof` (each acceptance criterion → its test name + result, or screenshot),
      `## Review` (what `/code-review` found: fixed / left open and why),
@@ -113,6 +122,9 @@ HIS-123 → `his-123`; `.fire/` is gitignored). Include:
      anything else: label the issue `Autopilot miss` (create the label if absent) and
      comment `foundry autopilot miss: <why> — <date>` — once per issue: already labelled
      → skip. For `risk:high` also say so at the top of the PR.
+  9. **PR CI** — the repo runs CI on pull requests → once the PR is open,
+     `gh pr checks <pr> --watch`; red → fix, re-run the affected tests, push, watch again.
+     Green CI is the full-suite proof: add it to `## Proof` (`gh pr edit`).
 - the plan's `## Docs` section, if any: write those `CONTEXT.md` entries and ADRs (next
   free number in `docs/adr/`) in the same PR
 - when the PR is open, move `<identifier>` to `STATE_REVIEW`. The session won't see the
@@ -179,9 +191,10 @@ and the worktree's absolute path — no seed, no session history. It runs on
 `effort`) — empty or absent → the model of whoever sweeps. It reads and runs; it never
 edits, commits or pushes.
 - **Run it first.** In the worktree, when its `HEAD` is the PR's head
-  (`gh pr view <pr> --json headRefOid`) and `git status` is clean: the full test suite,
-  and every command in `## How to try it` that needs no UI. No such worktree on this
-  machine → `gh pr checks <pr>`. Neither → the verdict's second line reads
+  (`gh pr view <pr> --json headRefOid`) and `git status` is clean: the affected tests
+  (§2 step 5) and every command in `## How to try it` that needs no UI; the full suite
+  is `gh pr checks <pr>` when the repo has PR CI (pending → wait, red → a finding), else
+  run it here. No such worktree on this machine → `gh pr checks <pr>`. Neither → the verdict's second line reads
   `not run: <why>`, and the user is told with the verdict.
 - **Each acceptance criterion** → `met | partly | not met`, judged from what ran and
   what the diff does — never from `## Proof` alone. Met means a test asserts the
@@ -330,7 +343,7 @@ only reports it when branch protection requires up-to-date branches, and two dif
 2. Numbered files that now collide with base — ADRs in `docs/adr/`, numbered or
    timestamped migrations — renumber **yours** to the next free number and fix any
    references to them.
-3. Re-run the tests, push.
+3. Re-run the affected tests (§2 step 5), push; PR CI runs the rest.
 
 ## Check on it
 Fired sessions stay alive in the background — attach from agent view. To report on them
