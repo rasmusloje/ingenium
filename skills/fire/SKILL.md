@@ -25,8 +25,12 @@ the go. Every gate in §1 still applies.
 
 ## 1. Load config & the issue — the gate
 Read `foundry.config` from the repo root (`STATE_READY`, `STATE_FIRING`, `STATE_REVIEW`,
-`STATE_DONE`; optional `FIRE_MODEL`, `FIRE_EFFORT`, `REVIEW_MODEL`, `REVIEW_EFFORT`) —
-missing or holding `<placeholders>` → `/foundry:setup` first, and stop.
+`STATE_DONE`; optional `FIRE_MODEL`, `FIRE_EFFORT`, `REVIEW_MODEL`, `REVIEW_EFFORT`,
+`FULL_SUITE`) — missing or holding `<placeholders>` → `/foundry:setup` first, and stop.
+`FULL_SUITE` empty or absent → resolve it now with setup §9's rule, without asking:
+`ci` only when a CI workflow on `origin/<base>` runs the tests on PRs against it; unsure →
+`local`.
+Tell the user one line: which you picked, and that setup can pin it.
 Reply in the user's language (fall back to `LANGUAGE`). `get_issue`.
 **Fired before?** Look first, whatever the state: a session for it in
 `claude agents --json` (matched as in §Send it work) or a `.claude/worktrees/<name>`
@@ -78,9 +82,9 @@ HIS-123 → `his-123`; `.fire/` is gitignored). Include:
      - the **affected tests** + the repo's lint/typecheck, green. Affected = the new tests
        and the existing ones covering the files the branch changed: the test project of
        each changed project/package, narrowed with the runner's filter when it is large.
-       The full suite is CI's job — the repo runs CI on pull requests (a workflow with a
-       `pull_request` trigger) → leave it to CI (step 9); no PR CI → run the full suite
-       once, as the gate's last test run;
+       The **full suite** follows `FULL_SUITE` — write its resolved value (§1) into the
+       brief here: `ci` → PR CI runs it (step 9); `local` → run it once, after update
+       against base, as the gate's last test run;
      - `/code-review high --fix` on the branch diff, then re-run the affected tests; a second
        round if the first fixed anything. Findings still open after two rounds go in
        the PR, not silently dropped;
@@ -103,7 +107,7 @@ HIS-123 → `his-123`; `.fire/` is gitignored). Include:
        check; instead run each acceptance criterion's manual check yourself and capture
        the output or a screenshot for `## Proof`. Risk is at least `risk:medium`;
      - last: **update against base** (§Update against base below), re-run the affected
-       tests if it changed anything.
+       tests if it changed anything; `FULL_SUITE = local` → then the full suite.
   6. The PR body proves it works — a reviewer can merge off it without re-deriving:
      `## Proof` (each acceptance criterion → its test name + result, or screenshot),
      `## Review` (what `/code-review` found: fixed / left open and why),
@@ -122,9 +126,12 @@ HIS-123 → `his-123`; `.fire/` is gitignored). Include:
      anything else: label the issue `Autopilot miss` (create the label if absent) and
      comment `foundry autopilot miss: <why> — <date>` — once per issue: already labelled
      → skip. For `risk:high` also say so at the top of the PR.
-  9. **PR CI** — the repo runs CI on pull requests → once the PR is open,
-     `gh pr checks <pr> --watch`; red → fix, re-run the affected tests, push, watch again.
-     Green CI is the full-suite proof: add it to `## Proof` (`gh pr edit`).
+  9. **PR CI** — `FULL_SUITE = ci` → once the PR is open, `gh pr checks <pr> --watch`;
+     red → fix, re-run the affected tests, push, watch again. Green CI is the full-suite
+     proof: add it to `## Proof` (`gh pr edit`). Still no checks 5 minutes after the push,
+     or none of them ran the tests → CI isn't covering it: run the full suite here once,
+     and `## Proof` says so (`full suite: run locally — <why CI didn't>`).
+     `local` → nothing to wait for.
 - the plan's `## Docs` section, if any: write those `CONTEXT.md` entries and ADRs (next
   free number in `docs/adr/`) in the same PR
 - when the PR is open, move `<identifier>` to `STATE_REVIEW`. The session won't see the
@@ -193,8 +200,8 @@ edits, commits or pushes.
 - **Run it first.** In the worktree, when its `HEAD` is the PR's head
   (`gh pr view <pr> --json headRefOid`) and `git status` is clean: the affected tests
   (§2 step 5) and every command in `## How to try it` that needs no UI; the full suite
-  is `gh pr checks <pr>` when the repo has PR CI (pending → wait, red → a finding), else
-  run it here. No such worktree on this machine → `gh pr checks <pr>`. Neither → the verdict's second line reads
+  is `gh pr checks <pr>` when `FULL_SUITE` is `ci` (pending → wait, red → a finding) —
+  unless `## Proof` says it ran locally — else run it here. No such worktree on this machine → `gh pr checks <pr>`. Neither → the verdict's second line reads
   `not run: <why>`, and the user is told with the verdict.
 - **Each acceptance criterion** → `met | partly | not met`, judged from what ran and
   what the diff does — never from `## Proof` alone. Met means a test asserts the
@@ -343,7 +350,8 @@ only reports it when branch protection requires up-to-date branches, and two dif
 2. Numbered files that now collide with base — ADRs in `docs/adr/`, numbered or
    timestamped migrations — renumber **yours** to the next free number and fix any
    references to them.
-3. Re-run the affected tests (§2 step 5), push; PR CI runs the rest.
+3. Re-run the affected tests (§2 step 5) — `FULL_SUITE = local` → the full suite too —
+   push; with `ci`, PR CI runs the rest.
 
 ## Check on it
 Fired sessions stay alive in the background — attach from agent view. To report on them

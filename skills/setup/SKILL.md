@@ -71,7 +71,20 @@ Then one line: `morning`'s checks can be tuned per repo in `.claude/foundry-morn
 (`## Verify with` / `## Also check` / `## Skip`) — offer to write it now if the user
 names where errors and data live (error tracker, read-only DB, CI).
 
-## 9. Write it
+## 9. Full test suite — CI or local
+A fired session runs only the affected tests; who runs the full suite differs per repo,
+so ask once instead of guessing every fire. Look first, on `origin/<default branch>`
+after a `git fetch` — not the local checkout, which may be behind (`git ls-tree` /
+`git show origin/<base>:<path>`): `.github/workflows/*.yml` (and other CI configs —
+`azure-pipelines.yml`, `.circleci/`, `.gitlab-ci.yml`, `Jenkinsfile`, `.buildkite/`). It counts as PR CI only when it runs on an ordinary PR against the
+default branch (a `pull_request` trigger whose `branches` / `paths` filters don't leave
+most PRs out) **and** runs the test suite itself — not just lint or build.
+Propose the answer, naming what you found ("`ci.yml` runs `npm test` on PRs to main →
+CI runs the full suite?"), and let the user correct it — integration tests only nightly,
+tests that need secrets PRs don't get, CI too slow to wait on → `local`. Store
+`FULL_SUITE` = `ci` | `local`; nothing found → `local`.
+
+## 10. Write it
 Write `foundry.config` at the repo root (`KEY = value`); add `foundry.config`, `.fire/`
 and `.claude/worktrees/` to the repo's `.gitignore` so they stay private and fired
 worktrees never show up as untracked files. Read the values back to

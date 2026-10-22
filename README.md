@@ -78,7 +78,8 @@ shared). In that repo's `.claude/settings.local.json`:
 `/plugin install foundry@foundry`.
 
 Then run **`/foundry:setup`** once — Linear team, your Linear login (→ user id for
-self-assign), auto-labels, the `Foundry Type` group, work-kind labels, and the state mapping.
+self-assign), auto-labels, the `Foundry Type` group, work-kind labels, the state mapping,
+and who runs the full test suite (PR CI or the fired session).
 It writes `foundry.config` at the repo root. `foundry.config` and `.fire/` are the only
 local files, both gitignored; your data lives in Linear. States map onto your team's
 workflow.

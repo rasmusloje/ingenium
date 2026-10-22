@@ -33,5 +33,9 @@ FIRE_EFFORT    =     # its effort: low | medium | high | xhigh | max
 REVIEW_MODEL   =     # model of the independent review: an alias (sonnet, opus, …)
 REVIEW_EFFORT  =     # its effort: low | medium | high | xhigh | max
 
+# foundry:fire / cast — who runs the full test suite (setup asks; empty = fire detects it)
+FULL_SUITE     =     # ci: PR CI runs it — the session runs the affected tests, then waits for CI
+                     # local: the session runs it once before the PR (no PR CI, or CI skips tests)
+
 # foundry:morning / enrich / investigate — optional; empty = the session's own model
 GATHER_MODEL   =     # model of the read-only lookup subagents: an alias (haiku, sonnet, …)
