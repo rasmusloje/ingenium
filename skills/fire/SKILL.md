@@ -91,7 +91,9 @@ HIS-123 → `his-123`; `.fire/` is gitignored). Include:
      - the diff touches auth, permissions, secrets, input handling or the data model →
        `/security-review` too;
      - UI in the change → `/run` the app and screenshot every state the acceptance
-       criteria name;
+       criteria name, then stop the app and close the browser at once — never leave
+       them running for the user; a running app holds RAM and the ports other sessions
+       wait for. Restart it only when a later fix round needs new screenshots;
      - **tests have teeth** — commit, then take the production change away: every
        non-test file the branch changed goes back to its base version
        (`git checkout $(git merge-base HEAD origin/<base>) -- <file>`), every non-test

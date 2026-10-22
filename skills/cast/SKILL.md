@@ -55,7 +55,7 @@ From here on, work only inside `.claude/worktrees/<slug>` (absolute paths, `git 
 Run fire §2 steps 5–7 in this session, against the worktree — the full gate, nothing
 skipped: affected tests + lint/typecheck (the full suite per `FULL_SUITE`, resolved as in
 fire §1), `/code-review high --fix` (two rounds max),
-`/security-review` when relevant, `/run` + screenshots for UI, **tests have teeth**,
+`/security-review` when relevant, `/run` + screenshots for UI (then stop the app), **tests have teeth**,
 update against base. Exploratory work usually has no tests yet → write them now, one per
 behaviour the change adds, before the teeth check. No test runner → fire's manual proof.
 Commit in small logical commits (message says what + why), `git push -u origin
