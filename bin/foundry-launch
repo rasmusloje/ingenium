@@ -15,7 +15,7 @@
 # prompt in any session. One bash script on every platform (git-bash on Windows):
 # `claude -w` creates AND trusts the worktree natively, which is what the old
 # PowerShell launcher hand-rolled. -Here makes the same worktree without a session, for
-# a build in the calling session; -Watch waits on every fired session in the repo.
+# a build in the calling session; -Watch waits on every fired session and PR in the repo.
 set -uo pipefail
 
 die() { echo "foundry-launch: $*" >&2; exit 1; }
@@ -50,22 +50,26 @@ while [ $# -gt 0 ]; do
   esac
 done
 if $watch; then
-  # Blocks until a fired session in this repo needs a look: new, finished (done),
-  # waiting on input (blocked), failed, or no longer listed (gone). Prints one line per
-  # such session and exits, so the control tab runs it in the background and is woken
-  # once per change. What it saw last is in .fire/watch.state, so a change that happens
-  # while no watch is running is reported by the next one.
-  # shortcut: polls claude agents every 60s, so a round that starts AND ends between two
-  # polls is never seen (next/morning catch it) - switch to a push API if one appears.
+  # Blocks until a fired session or its PR needs a look. Sessions: new, finished (done),
+  # waiting on input (blocked), failed, or no longer listed (gone). PRs on a fired
+  # branch: opened, head moved, checks settled (success/failure), merged or closed.
+  # Prints one line per change and exits, so the control tab runs it in the background
+  # and is woken once per change. What it saw last is in .fire/watch.state, so a change
+  # that happens while no watch is running is reported by the next one.
+  # shortcut: polls every 20s, so a round that starts AND ends between two polls is
+  # never seen (next/morning catch it) - switch to a push API if one appears.
   [ -z "$name" ] || die "-Watch takes no -Name: it watches every fired session in this repo"
   repo="$(repo_root)" || die "not inside a git repo"
   mkdir -p "$repo/.fire"; fails=0
-  # Prints "<worktree> <state>" per session to report; writes what it saw to
-  # watch.state.next every round, also when nothing is reported - or done -> working ->
-  # done would look unchanged. The loop below moves it into place only after the lines
-  # are out, so a watch killed mid-report repeats them instead of losing them.
-  # Keyed by session id: two sessions can share one worktree. Only worktrees foundry
-  # fired (they have a seed) count, so other background sessions don't wake the board.
+  # Reads claude agents --json, then gh pr list's JSON, on stdin. Prints "<worktree>
+  # <what>" per change to report; writes what it saw to watch.state.next every round,
+  # also when nothing is reported - or done -> working -> done would look unchanged. The
+  # loop below moves it into place only after the lines are out, so a watch killed
+  # mid-report repeats them instead of losing them.
+  # Sessions are keyed by session id: two sessions can share one worktree. PRs by
+  # worktree; one that left the open list prints "pr-gone <number>" for the loop to look
+  # up. Only worktrees foundry fired (they have a seed) count, so other background
+  # sessions and PRs don't wake the board.
   # Paths compare as the OS does: case-insensitively on Windows only.
   # read, not $(cat <<'PY'): bash 3.2 (macOS) scans a heredoc inside $(...) for quotes,
   # so one apostrophe in the Python below would be a syntax error for the whole launcher.
@@ -74,9 +78,23 @@ import json, os, sys
 repo = sys.argv[1]
 norm = lambda p: os.path.normcase(os.path.realpath(p))
 root, home = norm(os.path.join(repo, '.claude', 'worktrees')), norm(repo)
-state = os.path.join(repo, '.fire', 'watch.state')
+fire = os.path.join(repo, '.fire')
+state = os.path.join(fire, 'watch.state')
+fired = lambda wt: wt and os.path.exists(os.path.join(fire, 'seed-%s.txt' % wt))
+data = sys.stdin.read().lstrip()
+agents, end = json.JSONDecoder().raw_decode(data)
+prs = json.loads(data[end:])
+
+def rollup(checks):  # one word for a PR's checks, as gh pr checks sums them up
+    seen = set()
+    for c in checks:
+        v = c.get('conclusion') or c.get('state') or ''
+        if c.get('status') not in (None, '', 'COMPLETED') or v in ('', 'PENDING', 'EXPECTED'): seen.add('pending')
+        elif v in ('FAILURE', 'ERROR', 'TIMED_OUT', 'CANCELLED', 'ACTION_REQUIRED', 'STARTUP_FAILURE'): seen.add('failure')
+    return 'none' if not checks else 'failure' if 'failure' in seen else 'pending' if seen else 'success'
+
 cur = {}
-for a in json.load(sys.stdin):
+for a in agents:
     cwd = (a.get('cwd') or '').rstrip('/\\')
     if a.get('kind') != 'background' or not cwd: continue
     # A session that blocked or died before it reached its worktree still sits at the
@@ -84,39 +102,68 @@ for a in json.load(sys.stdin):
     if norm(os.path.dirname(cwd)) == root: wt = os.path.basename(cwd.replace('\\', '/'))
     elif norm(cwd) == home: wt = a.get('name') or ''
     else: continue
-    if wt and os.path.exists(os.path.join(repo, '.fire', 'seed-%s.txt' % wt)):
-        cur[a['id']] = (wt, a.get('state') or 'unknown')
-last = {}
+    if fired(wt): cur[a['id']] = (wt, a.get('state') or 'unknown')
+pr = {}
+for p in prs:
+    ref = p.get('headRefName') or ''
+    if ref.startswith('worktree-') and fired(ref[9:]):
+        pr[ref[9:]] = (str(p['number']), p.get('headRefOid') or '-', rollup(p.get('statusCheckRollup') or []))
+last, lastpr = {}, {}
 if os.path.exists(state):
     for line in open(state):
         p = line.split()
         if len(p) == 3: last[p[0]] = (p[1], p[2])
+        elif len(p) == 5 and p[0] == 'pr': lastpr[p[1]] = tuple(p[2:])
 for i, (wt, st) in cur.items():
     if i not in last or (st != last[i][1] and st in ('done', 'blocked', 'failed')): print(wt, st)
 for i, (wt, st) in last.items():
     if i not in cur: print(wt, 'gone')
+for wt, (n, sha, ck) in pr.items():
+    o = lastpr.get(wt)
+    if o and o[0] != n: print(wt, 'pr-gone', o[0])
+    if not o or o[0] != n: print(wt, 'pr #%s opened' % n); continue
+    if sha != o[1]: print(wt, 'pr #%s head %s' % (n, sha[:7]))
+    if ck != o[2] and ck in ('success', 'failure'): print(wt, 'pr #%s checks %s' % (n, ck))
+for wt, o in lastpr.items():
+    if wt not in pr: print(wt, 'pr-gone', o[0])
 with open(state + '.next', 'w') as f:
     f.writelines('%s %s %s\n' % (i, wt, st) for i, (wt, st) in cur.items())
+    f.writelines('pr %s %s %s %s\n' % (wt, n, sha, ck) for wt, (n, sha, ck) in pr.items())
 PY
   first=true
   while :; do
-    # Poll at once, then once a minute. A session that was just sent work still reads
-    # `done` until it picks the message up - that equals what was seen last, so nothing
-    # is reported, and its `working` is on record before it can finish again.
-    $first || sleep "${FOUNDRY_WATCH_INTERVAL:-60}"; first=false
-    # Unreadable state (claude agents failing, python3 missing) must not spin forever.
-    if ! out="$(claude agents --json 2>/dev/null | python3 -c "$watch_py" "$repo" 2>/dev/null)"; then
+    # Poll at once, then every 20s: one claude agents and one gh pr list call a round
+    # (~360 gh calls an hour). A session that was just sent work still reads `done`
+    # until it picks the message up - that equals what was seen last, so nothing is
+    # reported, and its `working` is on record before it can finish again.
+    $first || sleep "${FOUNDRY_WATCH_INTERVAL:-20}"; first=false
+    # Unreadable state (claude agents or gh failing, python3 missing) must not spin forever.
+    # shortcut: --limit 200 open PRs; a repo with more could miss a fired one's PR.
+    why=""
+    agents="$(claude agents --json 2>/dev/null)" || why="claude agents --json (python3 missing?)"
+    [ -n "$why" ] || prs="$(gh pr list --state open --limit 200 \
+      --json number,headRefName,headRefOid,statusCheckRollup 2>/dev/null)" || why="gh pr list (gh auth?)"
+    [ -n "$why" ] || out="$(printf '%s\n%s\n' "$agents" "$prs" | python3 -c "$watch_py" "$repo" 2>/dev/null)" \
+      || why="claude agents --json (python3 missing?)"
+    if [ -n "$why" ]; then
       fails=$((fails + 1))
-      [ "$fails" -lt 5 ] || { echo "foundry-watch: error - can't read claude agents --json (python3 missing?)"; exit 1; }
+      [ "$fails" -lt 5 ] || { echo "foundry-watch: error - can't read $why"; exit 1; }
       continue
     fi
     fails=0
     if [ -n "$out" ]; then
-      while read -r wt state; do
-        state="${state%$'\r'}"  # Windows python ends every line but the last in CRLF
-        pr=""
-        [ "$state" != done ] || pr="$(gh pr list --head "worktree-$wt" --state all --json url --jq '.[0].url' 2>/dev/null)"
-        echo "foundry-watch $wt: $state${pr:+ · PR $pr}"
+      while read -r wt what; do
+        what="${what%$'\r'}"  # Windows python ends every line but the last in CRLF
+        case "$what" in
+          done)
+            pr="$(gh pr list --head "worktree-$wt" --state all --json url --jq '.[0].url' 2>/dev/null)"
+            echo "foundry-watch $wt: done${pr:+ · PR $pr}" ;;
+          pr-gone\ *)  # left the open list: merged or closed
+            n="${what#pr-gone }"
+            st="$(gh pr view "$n" --json state --jq .state 2>/dev/null | tr '[:upper:]' '[:lower:]')"
+            echo "foundry-watch $wt: pr #$n ${st:-no longer open}" ;;
+          *) echo "foundry-watch $wt: $what" ;;
+        esac
       done <<EOF
 $out
 EOF

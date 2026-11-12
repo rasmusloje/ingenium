@@ -52,7 +52,7 @@ over-engineered — an HTML artifact for human review, Linear for the store.
   and enrich opens a local HTML file instead.
 - **git + `claude` + `gh` + `python3`** — the launcher is one bash script (git-bash on Windows); it derives
   the repo from git and fires a background session you watch in agent view. The window you
-  fire from stays quiet: the control tab (`/foundry:watch`) waits on every fired session
+  fire from stays quiet: the control tab (`/foundry:watch`) waits on every fired session and its PR
   (`-Watch`) and runs their reviews.
 
 Self-checks for the launcher: `bash tests/cleanup.sh` (worktree cleanup, its one

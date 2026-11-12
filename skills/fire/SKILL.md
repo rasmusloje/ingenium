@@ -177,9 +177,13 @@ the user one line: the control tab (`/foundry:watch`, run once in a second tab) 
 up; none open → `/foundry:next` shows it.
 
 What follows is the shared procedure for **whoever sweeps in-flight work** — `watch`,
-`next`, `morning` — by the session's `state` in agent view (§Check on it):
-- **done** with a PR → run the **independent review** (below), then the **fix loop**;
-  check the issue reached `STATE_REVIEW` (move it there if the session didn't).
+`next`, `morning` — by the PR first, then the session's `state` in agent view (§Check on
+it):
+- **an open PR with no verdict for its current head** → run the **independent review**
+  (below) now, whatever the session's state — it doesn't wait for `done` or for CI. One
+  already running for that head → leave it. Check the issue reached `STATE_REVIEW` (move
+  it there if the session didn't). A foreground build's own tab reviews it (§Here).
+- **done** with a PR → the **fix loop** (below).
 - **done without a PR** → it stopped short. Message it once (§Send it work): "finish per
   your brief and open the PR". Still none when it's done again → the user's, with what
   it did.
@@ -199,12 +203,17 @@ and the worktree's absolute path — no seed, no session history. It runs on
 `REVIEW_MODEL` at `REVIEW_EFFORT` from `foundry.config` (the Agent tool's `model` /
 `effort`) — empty or absent → the model of whoever sweeps. It reads and runs; it never
 edits, commits or pushes.
-- **Run it first.** In the worktree, when its `HEAD` is the PR's head
-  (`gh pr view <pr> --json headRefOid`) and `git status` is clean: the affected tests
-  (§2 step 5) and every command in `## How to try it` that needs no UI; the full suite
-  is `gh pr checks <pr>` when `FULL_SUITE` is `ci` (pending → wait, red → a finding) —
-  unless `## Proof` says it ran locally — else run it here. No such worktree on this machine → `gh pr checks <pr>`. Neither → the verdict's second line reads
-  `not run: <why>`, and the user is told with the verdict.
+- **Run it first** — right away, CI comes last. In the worktree, when its `HEAD` is the
+  PR's head (`gh pr view <pr> --json headRefOid`) and `git status` is clean (not yet →
+  the session is mid-change: no review this sweep, the next one tries again): the
+  affected tests (§2 step 5) and every command in `## How to try it` that needs no UI;
+  the full suite too when `FULL_SUITE` is `local` or `## Proof` says it ran locally.
+  Then `gh pr checks <pr> --watch` — pending → it waits, red → a finding; with `ci`
+  that is the full suite. No such worktree on this machine → only `gh pr checks <pr>`.
+  Neither → the verdict's `Ran:` line reads `not run: <why>`, and the user is told with
+  the verdict.
+- **Head moved** — read the PR's head again before posting: it changed since the run →
+  throw the verdict away and review the new head. Never post a verdict for a stale head.
 - **Each acceptance criterion** → `met | partly | not met`, judged from what ran and
   what the diff does — never from `## Proof` alone. Met means a test asserts the
   criterion itself (not something near it) and that test passed here. Green tests are
@@ -222,8 +231,9 @@ edits, commits or pushes.
   what to use instead; taste is not a finding.
 - The risk label fits the diff.
 
-Post the verdict as a PR comment headed `foundry review: pass | concerns | fail`: one
-line per acceptance criterion with its status, then one line per finding. Any criterion
+Post the verdict as a PR comment headed `foundry review: pass | concerns | fail`, then
+`Ran: <head SHA> · <what ran>` (or `Ran: <head SHA> · not run: <why>`), then one line
+per acceptance criterion with its status, then one line per finding. Any criterion
 `not met` → `fail`; any `partly` → `concerns` at least. `fail` → tell the user
 first, before anything else. `fail` on an `**Autopilot:**` issue is an autopilot miss
 (label + comment as in §2 step 8, once per issue).
@@ -231,18 +241,19 @@ first, before anything else. `fail` on an `**Autopilot:**` issue is an autopilot
 **Fix loop — its state lives on the PR, not in any session's memory,** so whoever picks
 it up (`watch`, `next`, tomorrow's `morning`) makes the same call. Read the PR's
 `foundry review:` comments and its commits:
+- **No verdict for the current head** (its `Ran:` SHA is an older one; a verdict
+  without a `Ran:` line → commits after it) → the findings may already be fixed:
+  review the new head, don't resend.
 - **Latest verdict `pass`** → done; it waits on the user's merge.
-- **Commits newer than the latest verdict** → the findings may already be fixed:
-  re-review, don't resend.
 - **Latest verdict `concerns` / `fail`, and it's the 1st or 2nd non-pass verdict** →
-  hand the findings to the author session (§Send it work) and re-review when it's done.
-  That's at most **2 fix rounds**.
+  hand the findings to the author session (§Send it work — only once it's `done`;
+  `working` → they wait) and review the head it pushes. That's at most **2 fix rounds**.
 - **3rd non-pass verdict** → the loop is exhausted; it's the user's, with the open
   findings, `fail` first.
 The user's own PR comments are never capped — the user asked. "Fix the comments on
 HIS-12": collect them with `gh pr view <pr> --comments` +
-`gh api repos/{owner}/{repo}/pulls/<n>/comments`, send them (§Send it work), re-review
-when it's done.
+`gh api repos/{owner}/{repo}/pulls/<n>/comments`, send them (§Send it work), review the
+head it pushes.
 
 ## Here (foreground)
 `fire <ISSUE> here` — for an issue the user wants to steer while it's being built. The

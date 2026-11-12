@@ -98,13 +98,14 @@ each, its stage and the one next action (enrich / fire / review the PR / blocked
 ## 5. Waiting on you
 - **Open PRs** (from §2). A foreground build's PR (§2) is only listed — link, `risk:`
   label, latest verdict — and nothing is sent or run for it; its own tab does that.
-  For the rest, the session's `state` comes first (matched as in fire §Send it
-  work): `working` → leave it, it goes in the summary count; `blocked` → it's waiting on
-  the user — list it, send nothing (a message would be read as the answer). Only when
-  the session is `done` or gone, do what needs no human:
-  - no `foundry review:` verdict yet, or the fix loop has a move to make → fire §5's
-    *Fix loop*. It counts verdicts on the PR, so an exhausted loop (3 non-pass
-    verdicts) is never sent round again;
+  For the rest, the PR comes first: no `foundry review:` verdict for its current head →
+  fire §5's *Independent review* now, whatever the session's state. Then the session's
+  `state` (matched as in fire §Send it work): `working` → leave it, it goes in the
+  summary count; `blocked` → it's waiting on the user — list it, send nothing (a message
+  would be read as the answer). Only when the session is `done` or gone, do what needs
+  no human:
+  - the fix loop has a move to make → fire §5's *Fix loop*. It counts verdicts on the
+    PR, so an exhausted loop (3 non-pass verdicts) is never sent round again;
   - user review comments newer than the PR's last commit → send them (fire §5: the
     user's comments are never capped);
   - behind base (after `git fetch`, `git merge-base --is-ancestor origin/<base>

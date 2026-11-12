@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Self-check for `foundry-launch -Watch`: which session changes wake the control tab.
+# Self-check for `foundry-launch -Watch`: which session and PR changes wake the control tab.
 # Fakes `gh` and `claude` on PATH; a throwaway git repo stands in for the product repo.
 #   bash tests/watch.sh          -> prints one line per case, exits 1 on any failure
 set -u
@@ -7,7 +7,15 @@ L="$(cd "$(dirname "$0")/.." && pwd)/bin/foundry-launch"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 win() { if command -v cygpath >/dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
 mkdir -p "$T/bin" "$T/other"
-printf '#!/usr/bin/env bash\necho https://pr/7\n' > "$T/bin/gh"
+cat > "$T/bin/gh" <<GH
+#!/usr/bin/env bash
+case "\$*" in
+  "pr list --state open"*) cat "$T/prs.json" ;;   # the round's one call: open PRs
+  "pr view"*) cat "$T/prstate" ;;                 # a PR that left the open list
+  *) echo https://pr/7 ;;                         # the PR of a session that is done
+esac
+GH
+echo '[]' > "$T/prs.json"
 printf '#!/usr/bin/env bash\n[ "$1" = agents ] && cat "%s/agents.json"\n' "$T" > "$T/bin/claude"
 chmod +x "$T/bin/"*; export PATH="$T/bin:$PATH"
 export FOUNDRY_WATCH_INTERVAL=0.2
@@ -26,6 +34,20 @@ for s in specs:
     rows.append({'id': i, 'kind': 'background', 'state': st, 'name': name,
                  'cwd': root if wt.startswith('~') else os.path.join(root, '.claude', 'worktrees', name)})
 json.dump(rows, open(out, 'w'))
+PY
+}
+prs() {  # prs slug:number:head:checks ...  (checks: none|pending|success|failure)
+  python3 - "$(win "$T/prs.json")" "$@" <<'PY'
+import json, sys
+roll = {'none': [], 'pending': [{'status': 'IN_PROGRESS', 'conclusion': ''}],
+        'success': [{'status': 'COMPLETED', 'conclusion': 'SUCCESS'}, {'state': 'SUCCESS'}],
+        'failure': [{'status': 'COMPLETED', 'conclusion': 'FAILURE'}, {'state': 'SUCCESS'}]}
+rows = []
+for s in sys.argv[2:]:
+    slug, n, head, ck = s.split(':')
+    rows.append({'number': int(n), 'headRefName': 'worktree-' + slug, 'headRefOid': head,
+                 'statusCheckRollup': roll[ck]})
+json.dump(rows, open(sys.argv[1], 'w'))
 PY
 }
 forget() { rm -f "$T/r/.fire/watch.state"; }
@@ -73,6 +95,27 @@ forget; agents a1:his-1:done d1:his-3:done
 foundry-watch his-3: done · PR https://pr/7"
 forget; agents b1:his-2:blocked;  quiet "worktree without a seed ignored"
 forget; agents c1:@his-1:blocked; quiet "other repo's session ignored"
+
+# PR events on a fired branch; the session stays `working` throughout
+forget; agents a1:his-1:working; prs; run -Watch
+prs his-1:88:1a2b3c4d5e:pending;     says  "pr opened reported"              "foundry-watch his-1: pr #88 opened"
+                                     quiet "unchanged pr stays quiet"
+prs his-1:88:1a2b3c4d5e:success;     says  "checks settling reported"        "foundry-watch his-1: pr #88 checks success"
+prs his-1:88:9f8e7d6c5b:pending;     says  "head change reported"            "foundry-watch his-1: pr #88 head 9f8e7d6"
+prs his-1:88:9f8e7d6c5b:failure;     says  "red checks reported"             "foundry-watch his-1: pr #88 checks failure"
+prs his-1:88:9f8e7d6c5b:pending;     quiet "checks going pending stays quiet"
+echo MERGED > "$T/prstate"; prs;     says  "merged pr reported"              "foundry-watch his-1: pr #88 merged"
+prs his-1:89:abcdef1234:none;        says  "new pr reported opened"          "foundry-watch his-1: pr #89 opened"
+echo CLOSED > "$T/prstate"; prs;     says  "closed pr reported"              "foundry-watch his-1: pr #89 closed"
+prs his-2:90:abcdef1234:pending;     quiet "pr of an unfired branch ignored"
+prs; forget; agents a1:his-1:done
+prs his-1:88:1a2b3c4d5e:success;     says  "session and pr in one round both reported"                                            "foundry-watch his-1: done · PR https://pr/7
+foundry-watch his-1: pr #88 opened"
+
+forget; rm -f "$T/prs.json"; TRIES=40 FOUNDRY_WATCH_INTERVAL=0 run -Watch
+if [ "$rc" = 1 ] && [ "$out" = "foundry-watch: error - can't read gh pr list (gh auth?)" ]
+then echo "ok   gh failing errors out"; else echo "FAIL gh failing errors out (rc=$rc out=$out)"; fail=1; fi
+echo '[]' > "$T/prs.json"
 
 forget; rm -f "$T/agents.json"; TRIES=40 FOUNDRY_WATCH_INTERVAL=0 run -Watch   # five failing rounds: give it time
 if [ "$rc" = 1 ] && [ "$out" = "foundry-watch: error - can't read claude agents --json (python3 missing?)" ]

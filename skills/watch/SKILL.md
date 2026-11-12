@@ -23,14 +23,20 @@ As `next` §1 — the same keys and the same foundry set. Missing or holding
 back to `LANGUAGE`).
 
 ## 2. Sweep
-Every issue of your foundry set in `STATE_FIRING` / `STATE_REVIEW`: read it as `next` §3
-does, and **do** what `next` §3 would offer instead of reporting it. The procedures are
-fire §5's:
-- session `done`, PR open → the *Fix loop* (a missing verdict gets its review now; the
-  verdict count on the PR decides the rest); behind base or `DIRTY` → send fire's
-  *Update against base*;
+Every issue of your foundry set in `STATE_FIRING` / `STATE_REVIEW`, and every open PR
+whose head is a `worktree-<slug>` branch — not only the ones the watch just reported.
+One call reads all the PRs:
+```
+gh pr list --state open --json number,headRefName,headRefOid,mergeStateStatus,statusCheckRollup
+```
+Read each as `next` §3 does, and **do** what `next` §3 would offer instead of reporting
+it. The procedures are fire §5's:
+- PR open, no verdict for its current head → its *Independent review* now, whatever
+  the session's state; one already running for that head → leave it;
+- session `done`, PR open → the *Fix loop* (the verdicts on the PR decide); behind base
+  or `DIRTY` → send fire's *Update against base*;
 - session `done`, no PR → fire §5's *done without a PR* (one nudge, once);
-- `working`, `blocked`, merged, closed → only read.
+- `working`, `blocked`, merged, closed → nothing sent.
 
 Findings go to a session **once per verdict** — never send the same ones again. Sent,
 and no newer commit yet: if the session hasn't answered and no later watch has reported
@@ -67,13 +73,18 @@ foreground (own tab)
 
 - Every line: the identifier, then its Linear title (cut to 40 characters, `…` when
   cut, padded so the columns line up), then the rest.
-- **needs you** — session `blocked`; latest verdict `fail` (also while its fix round
-  runs — the line says so); fix loop exhausted; session gone or `failed`; done without a
-  PR after the one nudge; PR closed without merging; a message held for approval in the
-  fired session. Each line ends with the one thing to do.
-- **running** — `working`; a `concerns` fix round in progress; updating against base.
-- **ready to merge** — PR open, latest verdict `pass`; show its `risk:` label, and
-  `not run` when the verdict says the reviewer couldn't run it.
+- The PR's latest verdict decides before the session's state: `pass` for the current
+  head with green CI is **ready to merge**, also when the session is `blocked` or `done`.
+- **needs you** — session `blocked` (unless ready to merge); latest verdict `fail`
+  (also while its fix round runs — the line says so); fix loop exhausted; session gone
+  or `failed`; done without a PR after the one nudge; PR closed without merging; a
+  message held for approval in the fired session. Each line ends with the one thing to
+  do.
+- **running** — `working`; a review in progress; a `concerns` fix round in progress;
+  updating against base.
+- **ready to merge** — PR open, latest verdict `pass` for its current head, CI green;
+  show its `risk:` label, `not run` when the verdict says the reviewer couldn't run it,
+  and `· session blocked` when it is.
 - **foreground (own tab)** — the marker exists; add its PR once it has one.
 
 Merged PRs are not on the board: one trailing line, "N merged — `morning` closes them".
@@ -93,10 +104,12 @@ ran. The watch reports changes from what it saw last (`done`), so it would stay 
 sweep that issue again (§2) before sleeping.
 
 Run `foundry-launch -Watch` with Bash `run_in_background: true` — one watch for every
-fired session in the repo; never start a second while one runs. It exits with a
-`foundry-watch <name>: <state>` line per session that is new, `done`, `blocked`,
-`failed` or `gone`. When it returns → §2 again. `foundry-watch: error` → agent view
-can't be read: say so and stop looping.
+fired session in the repo; never start a second while one runs. It polls every 20 s
+(`FOUNDRY_WATCH_INTERVAL` overrides) and exits with a `foundry-watch <name>: <state>`
+line per session that is new, `done`, `blocked`, `failed` or `gone`, and a line per
+event on a fired branch's PR: `pr #88 opened`, `pr #88 head 1a2b3c4`,
+`pr #88 checks success|failure`, `pr #88 merged|closed`. When it returns → §2 again.
+`foundry-watch: error` → agent view or `gh` can't be read: say so and stop looping.
 
 The user can type here at any time ("relaunch <ISSUE>", "fix the comments on <ISSUE>"):
 do it with fire's procedures, then print the board again.

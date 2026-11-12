@@ -45,13 +45,16 @@ session that blocked or died before it reached its worktree, `cwd` = the repo ro
 `name` = `<slug>`. That one has a row: it is blocked or failed, not gone.
 `.fire/<slug>.here` exists → a **foreground build** in the user's own tab (fire §Here):
 report it as "foreground (own tab)", with its PR if it has one — never message or
-relaunch it. Otherwise report each issue by its row's `state`:
+relaunch it. Otherwise the PR comes first: open, with no `foundry review:` verdict for
+its current head → run fire §5's *Independent review* now, whatever the session's state;
+latest verdict `pass` for the current head and CI green → report it ready to merge, also
+when the session is `blocked` or `done`. Then each issue by its row's `state`:
 - `working` — still building. Leave it.
 - `blocked` — **waiting on your input.** Lead with these; they are the ones costing time.
 - `done` — finished. Check its PR:
-  - open → run fire §5's *Fix loop* first (a missing verdict gets its review now; the
-    verdict count on the PR decides the rest); behind base or `DIRTY` → send fire's
-    *Update against base*. Then report the link, `risk:` label and latest verdict.
+  - open → run fire §5's *Fix loop* first (the verdicts on the PR decide); behind
+    base or `DIRTY` → send fire's *Update against base*. Then report the link, `risk:`
+    label and latest verdict.
   - merged → `morning` closes it, or do it now: issue to `STATE_DONE` +
     `foundry-launch -Name <slug> -Cleanup` (Bash tool, never PowerShell).
   - closed, not merged → the user's call (fire §Relaunch 3).
