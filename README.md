@@ -23,6 +23,7 @@ nothing is locked to one machine, and there's no separate brain folder.
 | **fire** | worktree → TDD build → QA gate (tests · `/code-review --fix` · `/security-review` when relevant · screenshots) → PR with proof (refuses blocked issues). A background session by default; `fire … here` builds it in the tab you're in | Todo → In Progress → In Review (morning moves merged work → Done) | launcher · the *small and plain* build rule |
 | **watch** | the control tab — run once in a second tab: reviews and fix rounds for every fired session, one board (needs you · running · ready to merge · foreground), a desktop notification only when an issue needs you | reads In Progress · In Review | launcher · gh · Linear MCP |
 | **cast** | loose changes made on main → worktree off origin (the rest stays on local main) → fire's QA gate → PR | — (git only) | fire's gate · gh |
+| **orchestrator** | a big multi-part task that isn't one issue → one PR (a migration, a recovery plan, a site-wide review) — split into parts, handed to subagents on a model and effort judged per part, each result checked before it's accepted, driven to the end; code it leaves behind goes out through `cast` | — (reads the issue when given one) | subagents · cast |
 | **version** | prints the installed foundry version (and, on request, whether a newer one is published) | — | launcher |
 
 Three label axes keep it clean: **input type** (`Foundry Type` group: Idea/Observation/Feedback
