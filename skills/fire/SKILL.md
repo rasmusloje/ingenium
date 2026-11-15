@@ -6,7 +6,8 @@ description: >-
   QA gate and opens a PR. Use only on an explicit go for a specific issue: "fire ISSUE",
   "launch ISSUE", "start work on ISSUE", "kick off ISSUE", "build it now". Danish: "fyr
   ISSUE af", "start ISSUE", "sæt ISSUE i gang", "byg den nu". "fire ISSUE here" (Danish:
-  "fyr ISSUE af her") builds it in this session instead of a background one. Not
+  "fyr ISSUE af her") builds it in this session instead of a background one. A blocked
+  issue whose blocker is in flight fires stacked on the blocker's branch. Not
   enriched yet → enrich; several prepared together → batch. foundry's execution end.
 ---
 
@@ -47,17 +48,20 @@ there are its starting point. Never while that session is live.
 - state == `STATE_READY` (Todo) with a signed-off plan or an `**Autopilot:**` line. Still
   Backlog → not enriched; offer `/foundry:enrich`.
 - **no open blockers** — check its `blocked-by` relations; if any blocker isn't
-  `STATE_DONE`, refuse and name what it waits on. Blocked work never fires.
+  `STATE_DONE`, refuse and name what it waits on. Blocked work never fires — except
+  **stacked** (§Stacked): on the user's explicit go for this issue, with exactly one
+  open blocker that is already fired, it builds on that blocker's branch instead.
 - **not a split parent** — an issue whose work was fanned out into sub-issues is never
   fired itself; offer its ready sub-issues instead (each still needs its own go).
 - **no footprint clash in flight** — its `Touches:` doesn't overlap an issue already in
   `STATE_FIRING` / `STATE_REVIEW`. On a clash `morning` and `batch` never fire it — they
   set it `blocked-by` the in-flight issue instead; on the user's explicit go, name the
-  clash and ask once.
+  clash and ask once. A stacked issue's overlap with its own parent is no clash.
 
 ## 2. Compose the seed (self-contained brief)
 Write the brief to `<repo>/.fire/<name>.txt` (`<name>` = slug of the identifier,
-HIS-123 → `his-123`; `.fire/` is gitignored). Include:
+HIS-123 → `his-123`; `.fire/` is gitignored). `<base>` below is the default branch —
+for a stacked fire, `worktree-<parent>` (§Stacked adds its own lines). Include:
 - identifier + title
 - the description as enrich left it (signed-off plan, acceptance criteria, `## Docs`,
   `Touches:`), plus the linked Linear document if the plan lives there instead — the plan
@@ -146,8 +150,9 @@ identifier above.
 ## 3. Launch
 `fire <ISSUE> here` → §Here instead; the rest of this section is the background default.
 ```
-foundry-launch -Name <name> -SeedFile .fire/<name>.txt -PermissionMode <mode> [-Model <model>] [-Effort <effort>]
+foundry-launch -Name <name> -SeedFile .fire/<name>.txt -PermissionMode <mode> [-Model <model>] [-Effort <effort>] [-Parent <parent>]
 ```
+`-Parent` only for a stacked fire (§Stacked).
 `<mode>` = THIS session's permission mode (`default`, `acceptEdits`, `auto`,
 `bypassPermissions` — you know it from your own context; unsure → `auto`). The fired
 session must share its class, or every message you send it (§Send it work) is held for
@@ -191,6 +196,8 @@ it):
 - **gone** (no row) or **failed** → the session stopped without finishing: the user's
   go, then §Relaunch. `watch` never relaunches on its own.
 - agent view unreadable (`foundry-watch: error`) → say so and check by hand (§Check on it).
+- a `.fire/<name>.stack` marker → also §Stacked's *Keeping it current*; a queued one has
+  no session or worktree on purpose.
 
 Nothing is lost when nobody is sweeping: review and fix-loop state live on the PR, so
 the next `watch`, `next` or `morning` picks up exactly where the last one stopped.
@@ -319,6 +326,72 @@ the worktree isn't:
    worktree and the local + remote branch, so a redo starts clean and its push isn't
    refused by the closed PR's history.
 
+## Stacked
+A blocked issue that builds on its blocker's branch instead of waiting for the merge:
+its PR targets the blocker's branch, is linked to it as a GitHub stack, and is ready the
+moment the blocker is. **Never the default** — only on the user's explicit go for that
+specific issue; `morning`, `batch` and autopilot never stack.
+
+**When.** Exactly one blocker isn't `STATE_DONE`, and it was fired: `STATE_FIRING` /
+`STATE_REVIEW` with a `worktree-<parent>` branch (`<parent>` = its slug). Refuse and name
+why when:
+- two or more blockers are open — a stack has one parent;
+- the blocker isn't fired yet — offer to fire it first;
+- the parent already has a stacked child (a `.fire/*.stack` with `parent=<parent>`) —
+  GitHub stacks don't fork; this one waits for the merge as before.
+Say one line, no question — the go was given: "<ID> is blocked by <PARENT-ID> — firing
+it stacked on <PARENT-ID>'s branch".
+
+**Launch.**
+- Parent's PR open (`gh pr list --head worktree-<parent> --state open`) → §2 and §3 with
+  `-Parent <parent>`: the worktree starts on the parent's pushed branch, and the
+  launcher writes `.fire/<name>.stack` (`parent=`, `onto=` the commit it sits on).
+  `fire … here` → `foundry-launch -Name <name> -Here -Parent <parent>`.
+- Parent still building, no PR yet → **queue it**: write the seed (§2) and
+  `.fire/<name>.stack` holding the one line `parent=<parent>`. Whoever sweeps launches
+  it when the parent's PR opens (below).
+- Either way §4, and the comment adds `stacked on <PARENT-ID>` (queued: `— fires when
+  its PR opens`).
+
+**The brief adds** to §2:
+- open the PR with `gh pr create --base worktree-<parent>`; under the risk line:
+  `Stacked on #<parent PR> (<PARENT-ID>) — merge that first; merging this one merges both.`
+- right after, link it as a GitHub stack (every call with
+  `-H "X-GitHub-Api-Version: 2026-03-10"`): `gh api
+  "repos/{owner}/{repo}/stacks?pull_request=<parent PR>"` returns a stack → `gh api -X POST
+  repos/{owner}/{repo}/stacks/<number>/add -F "pull_requests[]=<this PR>"`; none → `gh api
+  -X POST repos/{owner}/{repo}/stacks -F "pull_requests[]=<parent PR>" -F
+  "pull_requests[]=<this PR>"`. Refused (404 / 422) → keep the PR as it is and add `not a
+  GitHub stack: <why>` to the body; PR CI may then skip it, and step 9's fallback covers that.
+- never merge into the branch; *Update against base* restacks it.
+
+**In a stack** = `.fire/<name>.stack` exists (it is stacked) or another `.fire/*.stack`
+names `parent=<name>` (it is a stack's bottom). **Keeping it current** — whoever sweeps
+(§5, `watch`, `next`, `morning`) does this for every issue in a stack, **instead of** the
+behind-base check:
+- **queued** (a marker, no worktree yet) — not stalled, not gone: list it as `queued on
+  <PARENT-ID>`. Parent's PR open → launch it: §3 with `-Parent <the marker's parent>`,
+  this session's mode — the go was given at fire time. Parent merged first → fire it
+  plain on base (§3 without `-Parent`; the launcher drops the marker). Parent closed
+  unmerged → the user's.
+- **stacked, launched** — after `git fetch origin worktree-<parent>`: its `onto=` isn't
+  `origin/worktree-<parent>` (the parent got commits — a fix round, its own restack), or
+  the parent's PR merged → send it *Update against base*. `-Restack` prints
+  `restack next: <child>` → send that child the same once this one is pushed; it prints
+  `no longer stacked` → tell the session its base is now `<base>`: a plain PR from here.
+- **any layer `DIRTY`** → *Update against base*. Behind base alone is no trigger for a
+  stack — rebasing a stack on every merge to base would re-run every layer's CI; the
+  merge box offers **Rebase stack** at merge time, and `-Restack` picks that up.
+- the parent's PR closed without merging → the child is the user's: drop it (delete
+  `.fire/<name>.stack`, then fire §Relaunch 3's drop), or redo it on base once its
+  blocker is settled.
+Every *Update against base* sent to a layer of a stack names the restack command with
+its full path (`command -v foundry-launch` in the sending session): a stack's bottom was
+fired before it became one, so its seed doesn't have it.
+
+**Merge** — the user merges bottom-up; GitHub enforces it. Merging the top merges the
+whole stack. `morning` closes and cleans up each merged layer as usual.
+
 ## Small and plain
 How every foundry build is written: the brief carries these rules (§2), enrich trims the
 plan by them (enrich §4), the independent review checks them (§5).
@@ -356,10 +429,14 @@ because a sibling merged first — `watch`, `morning` and `next` send it this wh
 `git fetch`, `git merge-base --is-ancestor origin/<base> origin/worktree-<name>` fails, or
 `gh pr view <pr> --json mergeStateStatus` says `DIRTY`. Don't rely on `BEHIND` — GitHub
 only reports it when branch protection requires up-to-date branches, and two different
-`0007-*.md` ADRs never conflict.
+`0007-*.md` ADRs never conflict. A branch in a stack has its own triggers (§Stacked).
 1. `git fetch origin <base>` and merge it into the branch (no rebase — the PR is
    already public). Conflicts → resolve them; a lockfile → regenerate it with the
    package manager, never hand-merge.
+   **In a stack** (§Stacked) — never merge: run `foundry-launch -Name <name> -Restack`
+   instead (the seed header or the message gives its full path). It rebases onto the
+   parent's tip, or onto base once the parent merged, and force-pushes. Exit 3 →
+   resolve the files it names, `git add`, `git rebase --continue`, run it again.
 2. Numbered files that now collide with base — ADRs in `docs/adr/`, numbered or
    timestamped migrations — renumber **yours** to the next free number and fix any
    references to them.

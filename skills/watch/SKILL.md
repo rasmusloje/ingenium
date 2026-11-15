@@ -36,7 +36,11 @@ it. The procedures are fire §5's:
 - session `done`, PR open → the *Fix loop* (the verdicts on the PR decide); behind base
   or `DIRTY` → send fire's *Update against base*;
 - session `done`, no PR → fire §5's *done without a PR* (one nudge, once);
-- `working`, `blocked`, merged, closed → nothing sent.
+- `working`, `blocked`, merged, closed → nothing sent;
+- in a stack (fire §Stacked: its own `.fire/<slug>.stack`, or one naming it as
+  `parent=`) → fire §Stacked's *Keeping it current* instead of the behind-base check —
+  this tab launches a queued one when its parent's PR opens, and sends restacks. A
+  queued issue has no session on purpose: never "gone".
 
 Findings go to a session **once per verdict** — never send the same ones again. Sent,
 and no newer commit yet: if the session hasn't answered and no later watch has reported
@@ -81,7 +85,8 @@ foreground (own tab)
   message held for approval in the fired session. Each line ends with the one thing to
   do.
 - **running** — `working`; a review in progress; a `concerns` fix round in progress;
-  updating against base.
+  updating against base; `queued on <PARENT-ID>` (stacked, waiting for its parent's PR).
+- A stacked issue's line adds `stacked on <PARENT-ID>`.
 - **ready to merge** — PR open, latest verdict `pass` for its current head, CI green;
   show its `risk:` label, `not run` when the verdict says the reviewer couldn't run it,
   and `· session blocked` when it is.

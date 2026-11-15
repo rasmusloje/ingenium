@@ -5,6 +5,8 @@
 #   foundry-launch -Name his-123 -SeedFile .fire/his-123.txt [-PermissionMode auto]
 #                  [-Model sonnet] [-Effort medium]
 #   foundry-launch -Name his-123 -Here
+#   foundry-launch -Name his-124 -SeedFile .fire/his-124.txt -Parent his-123   (stacked)
+#   foundry-launch -Name his-124 -Restack
 #   foundry-launch -Name his-123 -Resume
 #   foundry-launch -Watch
 #   foundry-launch -Name his-123 -Cleanup [-Discard]
@@ -16,6 +18,10 @@
 # `claude -w` creates AND trusts the worktree natively, which is what the old
 # PowerShell launcher hand-rolled. -Here makes the same worktree without a session, for
 # a build in the calling session; -Watch waits on every fired session and PR in the repo.
+# -Parent starts the worktree on another fired issue's pushed branch instead of the
+# default branch (a stacked PR); -Restack moves a stacked branch onto its parent's latest
+# tip, or onto the default branch once the parent merged. .fire/<name>.stack holds what
+# a stacked branch sits on: parent=<name>, onto=<sha>, prev=<sha before the last restack>.
 set -uo pipefail
 
 die() { echo "foundry-launch: $*" >&2; exit 1; }
@@ -29,10 +35,23 @@ repo_root() {
   echo "${top%%/.claude/worktrees/*}"
 }
 
-name=""; seed=""; mode="auto"; model=""; effort=""; resume=false; watch=false; cleanup=false; discard=false; here=false
+# The default branch, from origin/HEAD.
+default_base() {
+  local b
+  b="$(git -C "$1" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)" \
+    || { git -C "$1" remote set-head origin --auto >/dev/null 2>&1; b="$(git -C "$1" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)"; } \
+    || die "can't tell the default branch (origin/HEAD). Run: git remote set-head origin --auto"
+  echo "${b#origin/}"
+}
+
+stack_get() { sed -n "s/^$2=//p" "$1" 2>/dev/null | tr -d '\r'; }
+
+name=""; seed=""; mode="auto"; model=""; effort=""; parent=""; resume=false; watch=false; cleanup=false; discard=false; here=false; restack=false
 while [ $# -gt 0 ]; do
   case "$1" in
     -Name|-name|--name)           need "$@"; name="$2"; shift 2 ;;
+    -Parent|-parent|--parent)     need "$@"; parent="$2"; shift 2 ;;
+    -Restack|-restack|--restack)  restack=true; shift ;;
     -SeedFile|-seedfile|--seed-file) need "$@"; seed="$2"; shift 2 ;;
     -PermissionMode|-permissionmode|--permission-mode) need "$@"; mode="$2"; shift 2 ;;
     -Model|-model|--model)        need "$@"; model="$2"; shift 2 ;;
@@ -198,6 +217,13 @@ EOF
   if [ "${st:-}" != MERGED ] && ! { $discard && [ "${st:-}" = CLOSED ]; }; then
     die "PR for $branch is ${st:-missing}, not merged - left in place."
   fi
+  # Deleting a closed parent's branch would close the PR stacked on it.
+  if [ "$st" != MERGED ]; then
+    for f in "$repo"/.fire/*.stack; do
+      [ -f "$f" ] && [ "$(stack_get "$f" parent)" = "$name" ] \
+        && die "$(basename "$f" .stack) is stacked on $name - settle that one first - left in place."
+    done
+  fi
   # shortcut: an attached *background* session looks like any other; only open
   # interactive sessions and working ones are detectable, so those block.
   busy="$(sessions | awk '$1 == "interactive" || $2 == "working" { printf "%s ", $3 }')"
@@ -224,8 +250,94 @@ EOF
   fi
   [ -z "$tip" ] || git -C "$repo" branch -D "$branch" >/dev/null
   [ "$st" != CLOSED ] || git -C "$repo" push -q origin --delete "$branch" 2>/dev/null || true
-  rm -f "$repo/.fire/$name.here"
+  rm -f "$repo/.fire/$name.here" "$repo/.fire/$name.stack"
   echo "foundry-cleanup $name: removed worktree, branch and session"
+  exit 0
+fi
+
+if $restack; then
+  # Moves a stacked branch onto what it now sits on: the parent's latest tip while the
+  # parent's PR is open, the default branch once it merged. Rebase, never merge - a stack
+  # must stay linear to merge. Also the bottom of a stack (no parent) rebases on base.
+  # Exit 3 = conflicts, left mid-rebase: resolve, `git rebase --continue`, run it again.
+  repo="$(repo_root)" || die "not inside a git repo"
+  wt="$repo/.claude/worktrees/$name"; branch="worktree-$name"; mk="$repo/.fire/$name.stack"
+  [ -e "$wt/.git" ] || die "no worktree for $name at $wt"
+  (cd "$wt" && [ ! -d "$(git rev-parse --git-path rebase-merge)" ] && [ ! -d "$(git rev-parse --git-path rebase-apply)" ]) \
+    || die "a rebase is in progress in $wt - resolve it and run: git rebase --continue, then -Restack again"
+  [ -z "$(git -C "$wt" status --porcelain)" ] || die "$wt has uncommitted changes - commit them first"
+  base="$(default_base "$repo")"
+  parent="$(stack_get "$mk" parent)"; onto="$(stack_get "$mk" onto)"; prev="$(stack_get "$mk" prev)"
+  git -C "$repo" fetch -q origin "$base" || die "git fetch origin $base failed"
+  git -C "$repo" fetch -q origin "$branch" 2>/dev/null || true
+  new_remote="$(git -C "$repo" rev-parse -q --verify "refs/remotes/origin/$branch")" || new_remote=""
+  # The pushed branch has commits this one doesn't: GitHub rebased it ("Rebase stack", or
+  # after the parent merged) or someone committed on it. Take that version first, and
+  # replay only what was committed here since the last state of it this branch holds -
+  # the newest one in the remote ref's reflog, so a sweep's plain fetch can't hide it.
+  if [ -n "$new_remote" ] && ! git -C "$wt" merge-base --is-ancestor "$new_remote" HEAD; then
+    if git -C "$wt" merge-base --is-ancestor HEAD "$new_remote"; then
+      git -C "$wt" merge -q --ff-only "$new_remote" || die "could not fast-forward to origin/$branch"
+    else
+      synced=""
+      for c in $(git -C "$repo" reflog show --format=%H "refs/remotes/origin/$branch" 2>/dev/null); do
+        if git -C "$wt" merge-base --is-ancestor "$c" HEAD 2>/dev/null; then synced="$c"; break; fi
+      done
+      [ -n "$synced" ] || die "origin/$branch and the local branch diverged with no common pushed state - sort it out by hand"
+      if [ "$(git -C "$wt" rev-parse HEAD)" = "$synced" ]; then
+        git -C "$wt" reset -q --hard "$new_remote"
+      elif ! git -C "$wt" rebase -q --onto "$new_remote" "$synced"; then
+        echo "foundry-restack $name: conflicts replaying local commits onto origin/$branch:"
+        git -C "$wt" diff --name-only --diff-filter=U; exit 3
+      fi
+    fi
+  fi
+  target="origin/$base"
+  if [ -n "$parent" ]; then
+    pst="$(gh pr list --head "worktree-$parent" --state all --json state --jq '.[0].state' 2>/dev/null)"
+    case "$pst" in
+      OPEN)   git -C "$repo" fetch -q origin "worktree-$parent" || die "git fetch origin worktree-$parent failed"
+              target="origin/worktree-$parent" ;;
+      MERGED) parent="" ;;
+      CLOSED) die "the parent's PR (worktree-$parent) was closed without merging - the user's call" ;;
+      *)      die "can't read the parent's PR (worktree-$parent)" ;;
+    esac
+  fi
+  tsha="$(git -C "$repo" rev-parse "$target")" || die "no $target"
+  # The commit this branch's own work starts after: onto while it is still in the
+  # branch, prev after an aborted rebase, else where the branch meets the target.
+  from=""
+  for c in "$onto" "$prev"; do
+    if [ -n "$c" ] && git -C "$wt" merge-base --is-ancestor "$c" HEAD 2>/dev/null; then from="$c"; break; fi
+  done
+  [ -n "$from" ] || from="$(git -C "$wt" merge-base HEAD "$tsha")" || die "$branch shares no history with $target"
+  # Written first: after a conflict, `git rebase --continue` finishes on top of tsha.
+  [ ! -f "$mk" ] || printf 'parent=%s\nonto=%s\nprev=%s\n' "$parent" "$tsha" "$from" > "$mk"
+  if [ "$from" != "$tsha" ] && ! git -C "$wt" rebase -q --onto "$tsha" "$from"; then
+    echo "foundry-restack $name: conflicts rebasing onto $target:"
+    git -C "$wt" diff --name-only --diff-filter=U; exit 3
+  fi
+  if [ -n "$new_remote" ] && [ "$(git -C "$wt" rev-parse HEAD)" != "$new_remote" ]; then
+    git -C "$wt" push -q --force-with-lease="$branch:$new_remote" origin "HEAD:$branch" || die "push of $branch failed"
+  fi
+  # The parent merged: its branch is gone, so the PR targets the default branch now.
+  if [ -z "$parent" ]; then
+    read -r num pbase <<EOF
+$(gh pr list --head "$branch" --state open --json number,baseRefName --jq '.[0] | "\(.number) \(.baseRefName)"' 2>/dev/null)
+EOF
+    if [ -n "${num:-}" ] && [ "${pbase:-$base}" != "$base" ]; then gh pr edit "$num" --base "$base" >/dev/null || die "could not retarget PR #$num to $base"; fi
+  fi
+  echo "foundry-restack $name: on $target ($(git -C "$repo" rev-parse --short "$tsha"))"
+  children=""
+  for f in "$repo"/.fire/*.stack; do
+    if [ -f "$f" ] && [ "$(stack_get "$f" parent)" = "$name" ]; then
+      children=1; echo "restack next: $(basename "$f" .stack)"
+    fi
+  done
+  # Parent merged and nothing stacked on it: a plain PR against base from here on.
+  if [ -z "$parent" ] && [ -z "$children" ] && [ -f "$mk" ]; then
+    rm -f "$mk"; echo "no longer stacked: base is $base"
+  fi
   exit 0
 fi
 
@@ -252,28 +364,48 @@ fi
 # this checkout has out - so fetch, never pull: the user's checkout may sit on any
 # branch, dirty or local-only, and must not be touched. A stale base is the bug this
 # guards (worktree built without already-merged deps), so a failed fetch ABORTS.
-base="$(git -C "$repo" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)"   || { git -C "$repo" remote set-head origin --auto >/dev/null 2>&1;        base="$(git -C "$repo" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null)"; }   || die "can't tell the default branch (origin/HEAD). Run: git remote set-head origin --auto"
-base="${base#origin/}"
+base="$(default_base "$repo")"
 echo "Fetching origin/$base..."
 git -C "$repo" fetch origin "$base" || die   "git fetch failed (auth/network?). Launch aborted so the worktree isn't branched from
   stale base. Authenticate, run: git -C '$repo' fetch origin $base, then relaunch."
+wt="$repo/.claude/worktrees/$name"; mk="$repo/.fire/$name.stack"
+mkdir -p "$repo/.fire"
+if [ -e "$wt/.git" ]; then
+  # A relaunch: the branch already sits where the marker says, if it has one.
+  [ -n "$parent" ] || parent="$(stack_get "$mk" parent)"
+elif [ -z "$parent" ]; then
+  # Stacked only when asked: a marker left by a dropped stacked fire must not stack this one.
+  rm -f "$mk"
+fi
+from="origin/$base"; fresh_stack=false
+if [ -n "$parent" ] && [ ! -e "$wt/.git" ]; then
+  git -C "$repo" fetch origin "worktree-$parent" \
+    || die "the parent has no pushed branch (origin/worktree-$parent) - its PR isn't open yet"
+  from="origin/worktree-$parent"; fresh_stack=true
+fi
+# Made here, not by `claude -w`, whenever it can't start from origin/HEAD: a foreground
+# build, or a stacked one (claude -w reopens an existing worktree at its tip).
+# .git, not the directory: a leftover folder that is no worktree (a half-removed one)
+# would have the build commit straight onto the main checkout's branch.
+if { $here || [ -n "$parent" ]; } && [ ! -e "$wt/.git" ]; then
+  if git -C "$repo" rev-parse --verify -q "worktree-$name" >/dev/null; then
+    git -C "$repo" worktree add -q "$wt" "worktree-$name"
+  else
+    git -C "$repo" worktree add -q --no-track "$wt" -b "worktree-$name" "$from"
+  fi || die "could not create $wt"
+fi
+if $fresh_stack; then
+  printf 'parent=%s\nonto=%s\nprev=\n' "$parent" "$(git -C "$repo" rev-parse "$from")" > "$mk"
+elif [ -n "$parent" ] && [ ! -f "$mk" ]; then
+  printf 'parent=%s\nonto=\nprev=\n' "$parent" > "$mk"   # -Restack finds where it meets the parent
+fi
 
 if $here; then
   # Foreground build: no session is started - the calling session enters the worktree
   # and builds there. Same path and branch `claude -w` gives it, so -Cleanup, the PR
   # lookup and every cwd match work unchanged. The marker tells watch, next and morning
   # that it is the user's own tab: listed, never messaged or relaunched.
-  wt="$repo/.claude/worktrees/$name"
-  # .git, not the directory: a leftover folder that is no worktree (a half-removed one)
-  # would have the build commit straight onto the main checkout's branch.
-  if [ ! -e "$wt/.git" ]; then
-    if git -C "$repo" rev-parse --verify -q "worktree-$name" >/dev/null; then
-      git -C "$repo" worktree add -q "$wt" "worktree-$name"
-    else
-      git -C "$repo" worktree add -q --no-track "$wt" -b "worktree-$name" "origin/$base"
-    fi || die "could not create $wt"
-  fi
-  mkdir -p "$repo/.fire" && : > "$repo/.fire/$name.here"
+  : > "$repo/.fire/$name.here"
   if command -v cygpath >/dev/null 2>&1; then cygpath -w "$wt"; else echo "$wt"; fi
   exit 0
 fi
@@ -287,11 +419,26 @@ mkdir -p "$repo/.fire"
 # build would make watch, next and morning skip its reviews and messages.
 rm -f "$repo/.fire/$name.here"
 composed="$repo/.fire/seed-$name.txt"
+self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 {
   cat <<HEADER
 CRITICAL - WORKTREE CONTEXT
 You are in a git worktree on branch worktree-$name, NOT the main repo.
-Base branch: $base (compare, merge and restore against origin/$base).
+HEADER
+  if [ -n "$parent" ]; then
+    cat <<HEADER
+STACKED on worktree-$parent: that branch's open PR is the work you build on - it is
+already in your branch. Base branch: worktree-$parent (compare and restore against
+origin/worktree-$parent). Open your PR with \`gh pr create --base worktree-$parent\`.
+Never merge into this branch: to update it, run
+  bash '$self' -Name $name -Restack
+(it rebases and force-pushes; exit 3 = conflicts: resolve, git add, git rebase
+--continue, run it again).
+HEADER
+  else
+    echo "Base branch: $base (compare, merge and restore against origin/$base)."
+  fi
+  cat <<HEADER
 Run \`pwd\` once: that is your root. All file reads, edits, greps and globs MUST use
 paths under it. When subagents (Explore, etc.) return paths rooted at the main repo
 ($repo_display), rewrite them to your root before using them.
