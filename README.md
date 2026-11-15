@@ -20,7 +20,7 @@ nothing is locked to one machine, and there's no separate brain folder.
 | **list** | the wide read — your whole foundry set grouped by stage, or the raw backlog (mine + unassigned) to adopt | reads all states | Linear MCP |
 | **morning** | daily brief — verifies yesterday's Done issues (PR · Linear · read-only data/logs), what's due, what waits on you; closes merged work (→ Done, worktree cleaned up); opt-in autopilot enriches + fires up to `AUTOPILOT_MAX` no-think captures; per-repo checks in `.claude/foundry-morning.md` | reads all · autopilot Backlog → In Progress | Linear MCP · gh · subagents |
 | **batch** | enrich N issues in one sitting — autonomous research + drafts in parallel, one round of gated questions, one visual page, then fire the approved conflict-free set | Backlog → In Progress | enrich · fire · Artifacts |
-| **fire** | worktree → TDD build → QA gate (tests · `/code-review --fix` · `/security-review` when relevant · screenshots) → PR with proof (refuses blocked issues). A background session by default; `fire … here` builds it in the tab you're in | Todo → In Progress → In Review (morning moves merged work → Done) | launcher · the *small and plain* build rule |
+| **fire** | worktree → TDD build → QA gate (tests · `/code-review --fix` · `/security-review` when relevant · screenshots) → PR with proof. Blocked issues are refused — except, on your explicit go, one whose single blocker is already in flight: it fires **stacked** on that blocker's branch (a GitHub stacked PR), queued until the blocker's PR opens. A background session by default; `fire … here` builds it in the tab you're in | Todo → In Progress → In Review (morning moves merged work → Done) | launcher · the *small and plain* build rule |
 | **watch** | the control tab — run once in a second tab: reviews and fix rounds for every fired session, one board (needs you · running · ready to merge · foreground), a desktop notification only when an issue needs you | reads In Progress · In Review | launcher · gh · Linear MCP |
 | **cast** | loose changes made on main → worktree off origin (the rest stays on local main) → fire's QA gate → PR | — (git only) | fire's gate · gh |
 | **orchestrator** | a big multi-part task that isn't one issue → one PR (a migration, a recovery plan, a site-wide review) — split into parts, handed to subagents on a model and effort judged per part, each result checked before it's accepted, driven to the end; code it leaves behind goes out through `cast` | — (reads the issue when given one) | subagents · cast |
@@ -58,8 +58,8 @@ over-engineered — an HTML artifact for human review, Linear for the store.
 
 Self-checks for the launcher: `bash tests/cleanup.sh` (worktree cleanup, its one
 destructive path), `bash tests/watch.sh` (what wakes the control tab), `bash tests/here.sh`
-(the worktree of a foreground build), `bash tests/launch.sh` (the model and effort a
-fired session starts on).
+(the worktree of a foreground build), `bash tests/stack.sh` (a stacked fire's branch and
+its restacks), `bash tests/launch.sh` (the model and effort a fired session starts on).
 
 ## Install — private, one repo
 
