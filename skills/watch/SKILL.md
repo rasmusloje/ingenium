@@ -89,7 +89,8 @@ foreground (own tab)
 - A stacked issue's line adds `stacked on <PARENT-ID>`.
 - **ready to merge** — PR open, latest verdict `pass` for its current head, CI green;
   show its `risk:` label, `not run` when the verdict says the reviewer couldn't run it,
-  and `· session blocked` when it is.
+  `· N nits` / `· N pre-existing` when the verdict has any, and `· session blocked`
+  when it is.
 - **foreground (own tab)** — the marker exists; add its PR once it has one.
 
 Merged PRs are not on the board: one trailing line, "N merged — `morning` closes them".
