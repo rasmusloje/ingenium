@@ -81,7 +81,12 @@ for a stacked fire, `worktree-<parent>` (§Stacked adds its own lines). Include:
      repo already uses; SELECT only, no writes/DDL, no personal data in the PR) instead
      of guessing. A decision the plan doesn't settle that touches the **UI, data model,
      security or system design** → stop and ask. Any other deviation from the plan → do
-     it and list it under `## Deviations` in the PR.
+     it and list it under `## Deviations` in the PR. Never change what judges the work
+     to get it green: an existing test changes only where the plan changes the
+     behaviour it asserts — never weakened, deleted or skipped otherwise — and
+     test/lint/typecheck config, CI workflows, hooks and `CLAUDE.md` stay as they are
+     unless a `### Task N` names them. Any other change there the plan needs →
+     `## Deviations`, with why.
   5. **QA gate — before the PR opens, nothing skipped:**
      - the **affected tests** + the repo's lint/typecheck, green. Affected = the new tests
        and the existing ones covering the files the branch changed: the test project of
@@ -94,6 +99,9 @@ for a stacked fire, `worktree-<parent>` (§Stacked adds its own lines). Include:
        the PR, not silently dropped;
      - the diff touches auth, permissions, secrets, input handling or the data model →
        `/security-review` too;
+     - **a flaky test** — never skip it, add a sleep or a retry, or re-run until green.
+       Find the root cause and fix it; can't → leave the test as it is and say so under
+       `## Review`;
      - UI in the change → `/run` the app and screenshot every state the acceptance
        criteria name, then stop the app and close the browser at once — never leave
        them running for the user; a running app holds RAM and the ports other sessions
@@ -230,18 +238,34 @@ edits, commits or pushes.
 - **The plan**: every `### Task N` done; nothing built outside it; every entry under
   `## Deviations` is one the brief allowed (§2 step 4) — not a decision on the UI, data
   model, security or system design taken without asking.
+- **The checks**: the branch leaves alone what judges it. An existing test changes
+  only where the plan changes the behaviour it asserts; any other change to a test
+  (a weakened or deleted assertion, a skip) or to test/lint/typecheck config, CI
+  workflows, hooks or `CLAUDE.md` is an `important` finding — unless a `### Task N`
+  names it or `## Deviations` gives a reason the plan allows.
 - **The code**: no correctness bug or regression in the diff — the author's
-  `/code-review` ran on its own model, this is the second opinion.
+  `/code-review` ran on its own model, this is the second opinion. A skip, sleep or
+  retry added to make a test pass is an `important` finding.
 - **Small and plain** (§Small and plain): nothing the plan didn't ask for — an
   abstraction with one implementation, an unused option, a new dependency for a few
   lines, code the repo or the platform already had. A finding names the lines to cut or
   what to use instead; taste is not a finding.
 - The risk label fits the diff.
 
+**A re-review** (an earlier verdict exists on the PR) also gets the latest one and the
+diff since its `Ran:` SHA: `git diff <SHA>..<head> -- $(gh pr diff <pr> --name-only)`
+(the file filter keeps out what an *Update against base* merged in). That SHA is no
+longer an ancestor of the head (a restack) → review it as a first review. It still runs
+everything and judges every criterion, but it checks first that each earlier finding is
+closed, then reviews that diff; the rest of the branch only where that diff reaches it.
+
 Post the verdict as a PR comment headed `foundry review: pass | concerns | fail`, then
 `Ran: <head SHA> · <what ran>` (or `Ran: <head SHA> · not run: <why>`), then one line
-per acceptance criterion with its status, then one line per finding. Any criterion
-`not met` → `fail`; any `partly` → `concerns` at least. `fail` → tell the user
+per acceptance criterion with its status, then one line per finding, tagged `important`
+(a bug, a regression, a criterion at risk, a broken rule from this skill) · `nit` (worth
+fixing, not blocking) · `pre-existing` (already wrong on base — not this PR's). Any
+criterion `not met` → `fail`; any `partly` or any `important` → `concerns` at least;
+`nit` and `pre-existing` alone still `pass`. `fail` → tell the user
 first, before anything else. `fail` on an `**Autopilot:**` issue is an autopilot miss
 (label + comment as in §2 step 8, once per issue).
 
@@ -257,6 +281,9 @@ it up (`watch`, `next`, tomorrow's `morning`) makes the same call. Read the PR's
   `working` → they wait) and review the head it pushes. That's at most **2 fix rounds**.
 - **3rd non-pass verdict** → the loop is exhausted; it's the user's, with the open
   findings, `fail` first.
+Only `important` findings and every criterion not `met` are sent. `nit`s stay on the PR
+for the user; `pre-existing` → whoever sweeps offers a `capture` once per verdict, never
+a fix round.
 The user's own PR comments are never capped — the user asked. "Fix the comments on
 HIS-12": collect them with `gh pr view <pr> --comments` +
 `gh api repos/{owner}/{repo}/pulls/<n>/comments`, send them (§Send it work), review the
