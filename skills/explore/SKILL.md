@@ -48,11 +48,22 @@ for its files. On it:
 - **Technical ideas** — one row per approach (A/B/C): the path through the system as a
   diagram with the real components and files, what changes, and what it costs or risks.
   Same canvas, next to the journeys it serves.
-- Open questions as sticky notes on the artboard they concern. No prose on the canvas;
-  rationale goes in the chat reply.
+- **Tweaks** — on each key screen, the unknowns the direction depends on become Tweaks
+  (`data-props` controls on the artboard), so the user tries them instead of prompting:
+  - An open question that a value answers ("what if the site has 200 templates?") is a
+    control, not a sticky note.
+  - Then check these, keeping only those that change this screen: data state (normal /
+    loading / empty / error), data volume (min to max, from what real customers have),
+    role (customer / staff), device, and the A/B/C variant where there are options.
+  - Nothing cosmetic (colour, type size, density) unless the issue is about the look.
+  - At most 6–8 per artboard, grouped with `section`; more means the screen tries to
+    answer too much. Sample data reacts to every control and is marked as sample.
+- Open questions that no control answers as sticky notes on the artboard they concern.
+  No prose on the canvas; rationale goes in the chat reply.
 
 ## 4. Review
-Give the link. The user comments on the canvas or edits it live; read comments with
+Give the link, and name the Tweaks per key screen in one line each. The user comments on
+the canvas, edits it live or tries the Tweaks; a setting they settle on is a decision. Read comments with
 `ArtifactComments`, re-read the artboards before revising (they may have changed them),
 republish to the same canvas. Loop until the user picks a direction and the journeys
 hold — or drops the idea.
