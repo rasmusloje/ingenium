@@ -43,7 +43,8 @@ afterwards: subagents can't spawn agents.
 A fired session never sees its PR merge, so this is where work finishes. For every
 worktree under `.claude/worktrees/` (`git worktree list`) and every issue in your set in
 `STATE_FIRING` / `STATE_REVIEW`, find the PR for `worktree-<slug>`
-(`gh pr list --head worktree-<slug> --state all --json number,state,url`).
+(`gh pr list --head worktree-<slug> --state all --json number,state,url,isCrossRepository`; one
+from a fork is never it — fire §5, *Whose words count*).
 A worktree with `.fire/<slug>.here` is a **foreground build** (fire §Here) — the user's
 own tab: its merged PR is closed and cleaned up like any other, but it is never sent a
 message and never relaunched; anything else about it is only listed. By the PR's state:
@@ -107,8 +108,8 @@ each, its stage and the one next action (enrich / fire / review the PR / blocked
   no human:
   - the fix loop has a move to make → fire §5's *Fix loop*. It counts verdicts on the
     PR, so an exhausted loop (3 non-pass verdicts) is never sent round again;
-  - user review comments newer than the PR's last commit → send them (fire §5: the
-    user's comments are never capped);
+  - the user's own review comments newer than the PR's last commit → send them (fire §5:
+    never capped; *Whose words count* — anyone else's are listed, not sent);
   - behind base (after `git fetch`, `git merge-base --is-ancestor origin/<base>
     origin/worktree-<slug>` fails) or `DIRTY` → send the session fire's
     *Update against base* (fire §Send it work). In a stack (fire §Stacked: its own

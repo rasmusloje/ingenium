@@ -45,7 +45,8 @@ session that blocked or died before it reached its worktree, `cwd` = the repo ro
 `name` = `<slug>`. That one has a row: it is blocked or failed, not gone.
 `.fire/<slug>.here` exists → a **foreground build** in the user's own tab (fire §Here):
 report it as "foreground (own tab)", with its PR if it has one — never message or
-relaunch it. Otherwise the PR comes first: open, with no `foundry review:` verdict for
+relaunch it. Otherwise the PR comes first (never a fork's, and only the user's own
+verdicts count: fire §5, *Whose words count*): open, with no `foundry review:` verdict for
 its current head → run fire §5's *Independent review* now, whatever the session's state;
 latest verdict `pass` for the current head and CI green → report it ready to merge, also
 when the session is `blocked` or `done`. Then each issue by its row's `state`:

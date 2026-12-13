@@ -36,7 +36,7 @@ for s in specs:
 json.dump(rows, open(out, 'w'))
 PY
 }
-prs() {  # prs slug:number:head:checks ...  (checks: none|pending|success|failure)
+prs() {  # prs slug:number:head:checks ...  (checks: none|pending|success|failure; "@his-1" = from a fork)
   python3 - "$(win "$T/prs.json")" "$@" <<'PY'
 import json, sys
 roll = {'none': [], 'pending': [{'status': 'IN_PROGRESS', 'conclusion': ''}],
@@ -45,7 +45,8 @@ roll = {'none': [], 'pending': [{'status': 'IN_PROGRESS', 'conclusion': ''}],
 rows = []
 for s in sys.argv[2:]:
     slug, n, head, ck = s.split(':')
-    rows.append({'number': int(n), 'headRefName': 'worktree-' + slug, 'headRefOid': head,
+    rows.append({'number': int(n), 'headRefName': 'worktree-' + slug.lstrip('@'), 'headRefOid': head,
+                 'isCrossRepository': slug.startswith('@'),
                  'statusCheckRollup': roll[ck]})
 json.dump(rows, open(sys.argv[1], 'w'))
 PY
@@ -108,6 +109,7 @@ echo MERGED > "$T/prstate"; prs;     says  "merged pr reported"              "fo
 prs his-1:89:abcdef1234:none;        says  "new pr reported opened"          "foundry-watch his-1: pr #89 opened"
 echo CLOSED > "$T/prstate"; prs;     says  "closed pr reported"              "foundry-watch his-1: pr #89 closed"
 prs his-2:90:abcdef1234:pending;     quiet "pr of an unfired branch ignored"
+prs @his-1:91:abcdef1234:success;    quiet "fork's pr on a fired branch name ignored"
 prs; forget; agents a1:his-1:done
 prs his-1:88:1a2b3c4d5e:success;     says  "session and pr in one round both reported"                                            "foundry-watch his-1: done · PR https://pr/7
 foundry-watch his-1: pr #88 opened"
