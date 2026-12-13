@@ -44,6 +44,13 @@ default_base() {
   echo "${b#origin/}"
 }
 
+# own_pr <branch> <state> <json fields> <jq on the PR>: the newest PR whose branch is in
+# this repo. Never a fork's: anyone can open one from a branch called worktree-<name>.
+own_pr() {
+  gh pr list --head "$1" --state "$2" --limit 200 --json "isCrossRepository,$3" \
+    --jq "[.[] | select(.isCrossRepository | not)][0] | $4" 2>/dev/null
+}
+
 stack_get() { sed -n "s/^$2=//p" "$1" 2>/dev/null | tr -d '\r'; }
 
 name=""; seed=""; mode="auto"; model=""; effort=""; parent=""; resume=false; watch=false; cleanup=false; discard=false; here=false; restack=false
@@ -124,6 +131,7 @@ for a in agents:
     if fired(wt): cur[a['id']] = (wt, a.get('state') or 'unknown')
 pr = {}
 for p in prs:
+    if p.get('isCrossRepository'): continue  # a fork's branch can have any name
     ref = p.get('headRefName') or ''
     if ref.startswith('worktree-') and fired(ref[9:]):
         pr[ref[9:]] = (str(p['number']), p.get('headRefOid') or '-', rollup(p.get('statusCheckRollup') or []))
@@ -161,7 +169,7 @@ PY
     why=""
     agents="$(claude agents --json 2>/dev/null)" || why="claude agents --json (python3 missing?)"
     [ -n "$why" ] || prs="$(gh pr list --state open --limit 200 \
-      --json number,headRefName,headRefOid,statusCheckRollup 2>/dev/null)" || why="gh pr list (gh auth?)"
+      --json number,headRefName,headRefOid,isCrossRepository,statusCheckRollup 2>/dev/null)" || why="gh pr list (gh auth?)"
     [ -n "$why" ] || out="$(printf '%s\n%s\n' "$agents" "$prs" | python3 -c "$watch_py" "$repo" 2>/dev/null)" \
       || why="claude agents --json (python3 missing?)"
     if [ -n "$why" ]; then
@@ -175,7 +183,7 @@ PY
         what="${what%$'\r'}"  # Windows python ends every line but the last in CRLF
         case "$what" in
           done)
-            pr="$(gh pr list --head "worktree-$wt" --state all --json url --jq '.[0].url' 2>/dev/null)"
+            pr="$(own_pr "worktree-$wt" all url .url)"
             echo "foundry-watch $wt: done${pr:+ · PR $pr}" ;;
           pr-gone\ *)  # left the open list: merged or closed
             n="${what#pr-gone }"
@@ -212,7 +220,7 @@ if $cleanup; then
   repo="$(repo_root)" || die "not inside a git repo"
   wt="$repo/.claude/worktrees/$name"; branch="worktree-$name"
   read -r st num head <<EOF
-$(gh pr list --head "$branch" --state all --json state,number,headRefOid --jq '.[0] | "\(.state) \(.number) \(.headRefOid)"' 2>/dev/null)
+$(own_pr "$branch" all state,number,headRefOid '"\(.state) \(.number) \(.headRefOid)"')
 EOF
   if [ "${st:-}" != MERGED ] && ! { $discard && [ "${st:-}" = CLOSED ]; }; then
     die "PR for $branch is ${st:-missing}, not merged - left in place."
@@ -294,7 +302,7 @@ if $restack; then
   fi
   target="origin/$base"
   if [ -n "$parent" ]; then
-    pst="$(gh pr list --head "worktree-$parent" --state all --json state --jq '.[0].state' 2>/dev/null)"
+    pst="$(own_pr "worktree-$parent" all state .state)"
     case "$pst" in
       OPEN)   git -C "$repo" fetch -q origin "worktree-$parent" || die "git fetch origin worktree-$parent failed"
               target="origin/worktree-$parent" ;;
@@ -323,7 +331,7 @@ if $restack; then
   # The parent merged: its branch is gone, so the PR targets the default branch now.
   if [ -z "$parent" ]; then
     read -r num pbase <<EOF
-$(gh pr list --head "$branch" --state open --json number,baseRefName --jq '.[0] | "\(.number) \(.baseRefName)"' 2>/dev/null)
+$(own_pr "$branch" open number,baseRefName '"\(.number) \(.baseRefName)"')
 EOF
     if [ -n "${num:-}" ] && [ "${pbase:-$base}" != "$base" ]; then gh pr edit "$num" --base "$base" >/dev/null || die "could not retarget PR #$num to $base"; fi
   fi

@@ -61,10 +61,10 @@ destructive path), `bash tests/watch.sh` (what wakes the control tab), `bash tes
 (the worktree of a foreground build), `bash tests/stack.sh` (a stacked fire's branch and
 its restacks), `bash tests/launch.sh` (the model and effort a fired session starts on).
 
-## Install — private, one repo
+## Install
 
-foundry installs **just for you, in one repo**, via Local scope (gitignored, never
-shared). In that repo's `.claude/settings.local.json`:
+Install foundry per product repo, just for you, via Local scope (gitignored, so your
+teammates aren't affected). In that repo's `.claude/settings.local.json`:
 
 ```json
 {
@@ -84,3 +84,14 @@ and who runs the full test suite (PR CI or the fired session).
 It writes `foundry.config` at the repo root. `foundry.config` and `.fire/` are the only
 local files, both gitignored; your data lives in Linear. States map onto your team's
 workflow.
+
+## On a public repo
+
+Fired sessions run unattended, and on a public repo anyone can comment on their PRs. So
+foundry ignores PRs from forks, trusts only review verdicts posted by your own `gh` login,
+and never passes a stranger's comment on to a session. These rules are instructions to the
+model, not a sandbox: read a PR before you merge it.
+
+## License
+
+[MIT](LICENSE)

@@ -27,8 +27,10 @@ Every issue of your foundry set in `STATE_FIRING` / `STATE_REVIEW`, and every op
 whose head is a `worktree-<slug>` branch — not only the ones the watch just reported.
 One call reads all the PRs:
 ```
-gh pr list --state open --json number,headRefName,headRefOid,mergeStateStatus,statusCheckRollup
+gh pr list --state open --json number,headRefName,headRefOid,mergeStateStatus,statusCheckRollup,isCrossRepository
 ```
+Skip the ones from a fork, and count only the user's own verdicts and comments (fire §5,
+*Whose words count*).
 Read each as `next` §3 does, and **do** what `next` §3 would offer instead of reporting
 it. The procedures are fire §5's:
 - PR open, no verdict for its current head → its *Independent review* now, whatever
