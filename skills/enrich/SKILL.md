@@ -1,7 +1,7 @@
 ---
 name: enrich
 description: >-
-  Turn ONE Linear issue into a fireable spec — a foundry capture or any existing issue —
+  Turn ONE Linear issue into a fireable spec — an ingenium capture or any existing issue —
   pin who gains what (no value → drop, not a plan), decide what it becomes
   (Feature/Bug/Improvement), grill only the human-gated decisions
   (UI, data model, security, system design), plan it, trim it, cross-check it, review it
@@ -11,29 +11,29 @@ description: >-
   Several issues at once → batch.
 ---
 
-# foundry · enrich
+# ingenium · enrich
 
 A raw captured issue → a signed-off spec → moved to Ready, so `fire` can run it. This
 is where a thought **turns into** a Feature / Bug / Improvement.
 
 ## 1. Load config & the issue
-`foundry.config` (at the repo root): `LINEAR_USER_ID`, `AUTO_LABELS`, `WORK_KINDS`, `STATE_CAPTURED`,
+`ingenium.config` (at the repo root): `LINEAR_USER_ID`, `AUTO_LABELS`, `WORK_KINDS`, `STATE_CAPTURED`,
 `STATE_READY`, `LANGUAGE`; optional `GATHER_MODEL`. Missing or holding `<placeholders>` →
-`/foundry:setup` first, and stop. Reply in the user's language (fall back to `LANGUAGE`). `get_issue`. Two entry
+`/ingenium:setup` first, and stop. Reply in the user's language (fall back to `LANGUAGE`). `get_issue`. Two entry
 paths — detect which:
-- **A foundry capture** — in `STATE_CAPTURED` with an input `Foundry Type`. **Keep the Foundry
+- **An ingenium capture** — in `STATE_CAPTURED` with an input `Ingenium Type`. **Keep the Ingenium
   Type** — it's the origin (a shipped Bug still shows it came from an Observation you made).
-- **An existing issue you didn't capture** (any state, no Foundry Type) — **adopt** it: don't
-  force a Foundry Type (it has no foundry origin — leave it blank); reassign to `LINEAR_USER_ID`
-  and stamp `AUTO_LABELS` (this is what folds it into your foundry set, so `list`/`next` see it) —
+- **An existing issue you didn't capture** (any state, no Ingenium Type) — **adopt** it: don't
+  force an Ingenium Type (it has no ingenium origin — leave it blank); reassign to `LINEAR_USER_ID`
+  and stamp `AUTO_LABELS` (this is what folds it into your ingenium set, so `list`/`next` see it) —
   confirm the reassign first if it's currently someone else's.
 
-foundry runs INSIDE the product repo, so read the relevant code **directly** — no `--add-dir`,
+ingenium runs INSIDE the product repo, so read the relevant code **directly** — no `--add-dir`,
 no guessing.
 
 ## 2. Decide what it turns into (work kind)
 One of `WORK_KINDS`. If it genuinely splits, fan out: keep this issue as the **parent**
-(Foundry Type preserved), create linked **sub-issues** (`save_issue` with a parent), each with
+(Ingenium Type preserved), create linked **sub-issues** (`save_issue` with a parent), each with
 its own work kind, and set **blocked-by** relations for real ordering. Default: a single
 issue that evolves — split only when it's real.
 
@@ -42,20 +42,20 @@ issue that evolves — split only when it's real.
 infer it: unmistakable (a reproduced bug: broken → works, for whoever hits it) → write
 it yourself as a **Decided** entry; anything less, or `open` → it is the first gated
 question, before any other, with your inference recommended. Nobody can state a value →
-recommend **drop** instead of a plan; on a yes, comment `foundry: dropped — no value
+recommend **drop** instead of a plan; on a yes, comment `ingenium: dropped — no value
 <date>` and move it to the team's canceled state; stop. Maintainer-only work counts only
 through an effect the user would notice.
 Read what shapes the answers first: the code it touches, and `CONTEXT.md` (or
 `CONTEXT-MAP.md`) and `docs/adr/` if they exist. A `**Design:**` link in the description →
 read that canvas too (Artifact `read`); its chosen journeys, screens and approach are
 settled, so grill only what's left. UI/UX or the approach still open and no design yet →
-mention `/foundry:explore` once as an option; it's optional, so never block on it.
+mention `/ingenium:explore` once as an option; it's optional, so never block on it.
 A `**Root cause:**` line → read its `## Investigation`; the cause is settled — plan the
 fix for that cause, and its repro becomes the first task's failing test. A
 `**Proposal:**` line → read its `## Proposal`; its problem, value and approach are
 settled — plan that approach, within its appetite. A **Bug** with no `**Root cause:**`
 whose cause the code you read doesn't prove → that is a gated question:
-`/foundry:investigate` first — recommended — or plan on the stated guess, recorded as
+`/ingenium:investigate` first — recommended — or plan on the stated guess, recorded as
 `**Assumed cause:**` in the plan.
 Check how the repo proves things: its test runner and how tests are run. **None** → that
 is a gated question (a new dev dependency): add the stack's standard runner — recommended;
@@ -84,7 +84,7 @@ says `**Proof:** manual`, which `fire` honours.
    write, migration or DDL; prefer a replica/non-prod if there's a choice; only
    aggregates or shapes go into Linear or the visual plan, never personal data. No access
    → say which query would settle it and ask. Out come the decisions + testable **acceptance criteria**.
-   This paragraph is the method — foundry never invokes the `grilling` or
+   This paragraph is the method — ingenium never invokes the `grilling` or
    `domain-modeling` skills itself. **The spec stays uncertain** → suggest the one that
    fits, once, in one line; the user runs it, and enrich carries on from what it settles:
    - `/grilling` — the intent itself is unclear (what is wanted, for whom, what done
@@ -173,13 +173,13 @@ The page is the review surface — the **source of truth lives in Linear**:
 - Record the `**Touches:** <repo-relative paths/dirs>` line from step 5 — this is what
   `next` uses to build conflict-free parallel batches.
 - Set the Linear **estimate** (effort) if the team uses it.
-- Apply the `WORK_KINDS` label(s); keep the input `Foundry Type` if it had one; move to
+- Apply the `WORK_KINDS` label(s); keep the input `Ingenium Type` if it had one; move to
   `STATE_READY` (Todo) — from wherever it is, but **don't drag it backward** if it's already
   past Ready. For an adopted issue, confirm it's assigned to you + carries `AUTO_LABELS`.
 
 ## 8. Report
 Ready to fire, its value, work kind, estimate, footprint, the docs it will add, and (if
-split) the sub-issues + their order. Do **not** launch — that's `/foundry:fire`, and only
+split) the sub-issues + their order. Do **not** launch — that's `/ingenium:fire`, and only
 on an explicit go.
 
 ## Autopilot mode  (only when `morning` or `batch` invokes it)
@@ -188,7 +188,7 @@ For a **no-think** issue — the value is stated or unmistakable (step 3), step 
 but **skip step 6** (no visual plan, no sign-off loop — the PR is the human gate) and put
 `**Autopilot:** no human-gated decisions — auto-approved <date>` at the top of the
 description. Any gated question surfaces at any point → drop out of autopilot: leave
-the issue in `STATE_CAPTURED`, comment `foundry question: <the question> —
+the issue in `STATE_CAPTURED`, comment `ingenium question: <the question> —
 recommended: <answer>`, and report it. That comment keeps autopilot off the issue until
 the user answers it (`morning` lists it under *Answer*; `batch` asks it in its round) —
 so it's never re-researched or re-asked every morning.

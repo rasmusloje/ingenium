@@ -5,7 +5,7 @@
 # plays the parent's session and GitHub.
 #   bash tests/stack.sh          -> prints one line per case, exits 1 on any failure
 set -u
-L="$(cd "$(dirname "$0")/.." && pwd)/bin/foundry-launch"
+L="$(cd "$(dirname "$0")/.." && pwd)/bin/ingenium-launch"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/bin"
 # The parent's PR state comes from $T/pstate, the child's open PR from $T/mypr.

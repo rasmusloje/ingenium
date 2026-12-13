@@ -1,5 +1,7 @@
 # transient launch seeds + run scripts
 .fire/
 
-# per-machine config (run /foundry:setup to regenerate on each PC)
+# per-machine config (run /ingenium:setup to regenerate on each PC)
+ingenium.config
+# its name before 1.0.0: still holds a login and Linear ids
 foundry.config

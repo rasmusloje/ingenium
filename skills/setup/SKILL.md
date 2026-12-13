@@ -1,44 +1,64 @@
 ---
 name: setup
 description: >-
-  First-run setup for foundry — interview the user, write foundry.config, prepare the
+  First-run setup for ingenium — interview the user, write ingenium.config, prepare the
   team's Linear taxonomy (type group, work-kind labels, state mapping). Use when the
-  user says "set up foundry", "configure foundry", "foundry first run". Danish: "sæt
-  foundry op", "konfigurer foundry". Offer it automatically whenever foundry.config is
+  user says "set up ingenium", "configure ingenium", "ingenium first run". Danish: "sæt
+  ingenium op", "konfigurer ingenium". Offer it automatically whenever ingenium.config is
   missing or still holds <placeholders> — nothing else works until it's filled.
 ---
 
-# foundry · setup
+# ingenium · setup
 
-Write `foundry.config` at the product-repo root and prepare your team's Linear
+Write `ingenium.config` at the product-repo root and prepare your team's Linear
 taxonomy. Run first, once per repo (the config is gitignored; your data lives in Linear).
 
+## Coming from foundry
+ingenium was called foundry before 1.0.0. `foundry.config` exists and `ingenium.config`
+doesn't → offer to move this repo over instead of running the interview; on a yes:
+1. **What's in flight first.** Comments headed `foundry …` are no longer read. Show the
+   issues in `STATE_FIRING` / `STATE_REVIEW` (their PRs get a fresh review) and the
+   captures with an unanswered `foundry question:` (re-post each as `ingenium question:`,
+   or autopilot would take it for an answered one). Autopilot misses aren't carried over:
+   recommend `AUTOPILOT_MAX = 0` for two weeks when there are any in the last 14 days.
+2. Add `ingenium.config` to `.gitignore` **before** the file exists and keep the
+   `foundry.config` line: both hold a login and Linear ids.
+3. Copy `foundry.config` to `ingenium.config` (values unchanged). The old file stays until
+   the user deletes it.
+4. `.claude/foundry-morning.md` → `git mv` to `.claude/ingenium-morning.md`. Committed, so
+   it's the user's to commit; scripts and folders it names keep their names.
+5. Linear: the label group `Foundry Type` is shared by the whole team. Rename it to
+   `Ingenium Type` (same labels, so no issue loses one) only on the user's yes — teammates
+   still on foundry look for the old name. `AUTO_LABELS` stay as they are.
+
+Then stop: §0–§10 aren't needed.
+
 ## 0. Prereqs — the enrich toolchain
-Recommended, not required: mattpocock-skills (`grilling`, `domain-modeling`). foundry
+Recommended, not required: mattpocock-skills (`grilling`, `domain-modeling`). ingenium
 never invokes them — enrich §3 spells out its own method — but enrich suggests one when
 a spec stays uncertain, so if they're missing, mention them once and carry on. Required: `git`, `gh` (logged in: `gh auth status`),
 `python3` (check it runs — `python3 -c 1` — Windows' Store stub exists but doesn't) and
 the Linear MCP; stop and say which is missing.
 
 ## 1. Team
-`list_teams`. One → use it; several → ask which team foundry captures into. Store
+`list_teams`. One → use it; several → ask which team ingenium captures into. Store
 `LINEAR_TEAM_ID`.
 
 ## 2. Your Linear identity (self-assign)
 Ask for the Linear login — email or name; it may differ from the agent-harness login,
 so don't assume. `list_users`, confirm the match. Store `LINEAR_USER` and the resolved
-`LINEAR_USER_ID`. Every foundry issue is assigned to this id.
+`LINEAR_USER_ID`. Every ingenium issue is assigned to this id.
 
 ## 3. Auto-labels (ownership)
-Ask which labels to stamp on ALL foundry issues — usually one personal tag (e.g.
+Ask which labels to stamp on ALL ingenium issues — usually one personal tag (e.g.
 `@rasmus`); "none" is allowed. Resolve each via `list_issue_labels`; create missing
 ones (`create_issue_label`, team scope) after confirming. Store `AUTO_LABELS`.
 
-## 4. Foundry Type group — what a thought IS
+## 4. Ingenium Type group — what a thought IS
 Offer a mutually-exclusive input-type group. Default members: `Idea`, `Observation`,
 `Feedback`. Create idempotently:
-- group: `create_issue_label(name="Foundry Type", isGroup=true, teamId=…)` if absent;
-- members: `create_issue_label(name=<t>, parent="Foundry Type", teamId=…, color=…)`.
+- group: `create_issue_label(name="Ingenium Type", isGroup=true, teamId=…)` if absent;
+- members: `create_issue_label(name=<t>, parent="Ingenium Type", teamId=…, color=…)`.
 Store the members in `TYPES`.
 
 ## 5. Work kinds — what it turns INTO
@@ -56,7 +76,7 @@ and store each by name:
 - `STATE_DONE`     — merged (e.g. Done)
 
 ## 7. Language
-Ask the reply `LANGUAGE`. No product-repo path is needed — foundry runs inside the
+Ask the reply `LANGUAGE`. No product-repo path is needed — ingenium runs inside the
 repo, and the launcher derives it from git.
 
 ## 8. Autopilot — an explicit opt-in
@@ -67,7 +87,7 @@ the budget for 14 days. Recommend `0` (off) for a new repo and raising it once t
 user trusts the reviews. Store `AUTOPILOT_MAX`; `DUE_SOON_DAYS` stays at its default (3)
 unless they ask.
 
-Then one line: `morning`'s checks can be tuned per repo in `.claude/foundry-morning.md`
+Then one line: `morning`'s checks can be tuned per repo in `.claude/ingenium-morning.md`
 (`## Verify with` / `## Also check` / `## Skip`) — offer to write it now if the user
 names where errors and data live (error tracker, read-only DB, CI).
 
@@ -85,7 +105,7 @@ tests that need secrets PRs don't get, CI too slow to wait on → `local`. Store
 `FULL_SUITE` = `ci` | `local`; nothing found → `local`.
 
 ## 10. Write it
-Write `foundry.config` at the repo root (`KEY = value`); add `foundry.config`, `.fire/`
+Write `ingenium.config` at the repo root (`KEY = value`); add `ingenium.config`, `.fire/`
 and `.claude/worktrees/` to the repo's `.gitignore` so they stay private and fired
 worktrees never show up as untracked files. Read the values back to
 confirm. Now they're ready: "capture a thought" creates the first issue.

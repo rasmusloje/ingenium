@@ -9,30 +9,30 @@ description: >-
   gang", "hvad er blokeret". The start-of-day overview → morning; everything → list.
 ---
 
-# foundry · next
+# ingenium · next
 
 Only offer work that's actually runnable — ready **and** unblocked. This is act, not
 capture; don't create issues here.
 
 ## 1. Load config
-Read `foundry.config` (repo root): `LINEAR_USER_ID`, `AUTO_LABELS`, `STATE_READY`,
+Read `ingenium.config` (repo root): `LINEAR_USER_ID`, `AUTO_LABELS`, `STATE_READY`,
 `STATE_FIRING`, `STATE_REVIEW`, `STATE_DONE`, `LANGUAGE`. Missing or holding
-`<placeholders>` → `/foundry:setup` first, and stop. Reply in the user's language (fall
+`<placeholders>` → `/ingenium:setup` first, and stop. Reply in the user's language (fall
 back to `LANGUAGE`).
-**Your foundry set** = issues carrying every `AUTO_LABELS` (none configured → assigned to
+**Your ingenium set** = issues carrying every `AUTO_LABELS` (none configured → assigned to
 `LINEAR_USER_ID`) — the same set `list` shows.
 
 ## 2. Runnable now
-Your foundry set in `STATE_READY`. **Drop any with an open `blocked-by` relation whose
+Your ingenium set in `STATE_READY`. **Drop any with an open `blocked-by` relation whose
 blocker isn't `STATE_DONE`** — blocked work is never offered — and any split parent (its
 sub-issues are the work). One whose `Touches:` clashes with work in flight (fire §1) →
 offer it as "clashes with HIS-x — wait, or fire anyway?". Sort by Linear estimate
 (smallest first).
 - Time budget ("30 min") → keep only the smallest.
-Offer the single best next step; on the user's go, hand to `/foundry:fire`.
+Offer the single best next step; on the user's go, hand to `/ingenium:fire`.
 
 ## 3. Mid-flight (resumable)
-Your foundry set in `STATE_FIRING` / `STATE_REVIEW`. Linear only knows it was fired — the
+Your ingenium set in `STATE_FIRING` / `STATE_REVIEW`. Linear only knows it was fired — the
 session and its PR are the truth. Read it:
 
 ```
@@ -46,7 +46,7 @@ session that blocked or died before it reached its worktree, `cwd` = the repo ro
 `.fire/<slug>.here` exists → a **foreground build** in the user's own tab (fire §Here):
 report it as "foreground (own tab)", with its PR if it has one — never message or
 relaunch it. Otherwise the PR comes first (never a fork's, and only the user's own
-verdicts count: fire §5, *Whose words count*): open, with no `foundry review:` verdict for
+verdicts count: fire §5, *Whose words count*): open, with no `ingenium review:` verdict for
 its current head → run fire §5's *Independent review* now, whatever the session's state;
 latest verdict `pass` for the current head and CI green → report it ready to merge, also
 when the session is `blocked` or `done`. Then each issue by its row's `state`:
@@ -57,14 +57,14 @@ when the session is `blocked` or `done`. Then each issue by its row's `state`:
     base or `DIRTY` → send fire's *Update against base*. Then report the link, `risk:`
     label and latest verdict.
   - merged → `morning` closes it, or do it now: issue to `STATE_DONE` +
-    `foundry-launch -Name <slug> -Cleanup` (Bash tool, never PowerShell).
+    `ingenium-launch -Name <slug> -Cleanup` (Bash tool, never PowerShell).
   - closed, not merged → the user's call (fire §Relaunch 3).
   - no PR → it stopped short: fire §5's *done without a PR*.
 - **no row**, or `failed` — the session is gone (reboot, stopped, crashed) but the
   worktree isn't → fire §Relaunch, on the user's go.
 
 To attach: `←` on an empty prompt for agent view, or `claude attach <id>`. Don't read
-`claude logs <id>` — raw ANSI screen capture, huge. `/foundry:watch` in a second tab
+`claude logs <id>` — raw ANSI screen capture, huge. `/ingenium:watch` in a second tab
 runs this sweep continuously and keeps one board of it.
 
 `STATE_FIRING` with no session, no worktree and no PR = stalled. Say so plainly and offer

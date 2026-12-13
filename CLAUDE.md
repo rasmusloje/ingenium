@@ -1,11 +1,11 @@
-# CLAUDE.md — foundry
+# CLAUDE.md — ingenium
 
 Guidance for Claude Code when working in this repo.
 
 ## Always bump the plugin version (semantic versioning)
 
 Whenever you change the **framework** — anything shipped as part of the plugin:
-`skills/**`, `scripts/**`, `bin/**`, `foundry.config.template`, or the plugin
+`skills/**`, `scripts/**`, `bin/**`, `ingenium.config.template`, or the plugin
 metadata itself — you MUST bump `version` in `.claude-plugin/plugin.json` in the
 **same change**, following [semver](https://semver.org):
 
@@ -16,7 +16,7 @@ metadata itself — you MUST bump `version` in `.claude-plugin/plugin.json` in t
   or the taxonomy setup produces.
 
 **Why it's non-negotiable:** the installed plugin is a version-keyed cache
-(`~/.claude/plugins/cache/foundry/foundry/<version>/`). Without a version bump, a
+(`~/.claude/plugins/cache/ingenium/ingenium/<version>/`). Without a version bump, a
 reinstall/update won't reliably pull the new content — the edits ship to the repo
 but never reach anyone's session.
 

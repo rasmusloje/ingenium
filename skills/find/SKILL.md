@@ -10,7 +10,7 @@ description: >-
   har vi på X". Everything → list; runnable now → next.
 ---
 
-# foundry · find
+# ingenium · find
 
 Search, judge, stop. `list` shows the whole set and `next` what's runnable; `find`
 answers "what do we have on **X**, and how ready is it". Read-only — never create,
@@ -18,9 +18,9 @@ enrich, move, comment on or fire anything here, and never start working on a hit
 user decides what happens next.
 
 ## 1. Load config
-Read `foundry.config` (repo root): `LINEAR_TEAM_ID`, `LINEAR_USER_ID`, `AUTO_LABELS`,
+Read `ingenium.config` (repo root): `LINEAR_TEAM_ID`, `LINEAR_USER_ID`, `AUTO_LABELS`,
 `STATE_CAPTURED`, `STATE_READY`, `STATE_FIRING`, `STATE_REVIEW`, `STATE_DONE`, `LANGUAGE`.
-Missing or holding `<placeholders>` → `/foundry:setup` first, and stop. Reply in the
+Missing or holding `<placeholders>` → `/ingenium:setup` first, and stop. Reply in the
 user's language (fall back to `LANGUAGE`).
 
 ## 2. Search — team-wide, by meaning
@@ -31,7 +31,7 @@ actually use — synonyms, both languages, and the code's own names for it (a qu
 of the repo for the topic turns up the config keys, modules and product words people
 write in titles). "AI models used in the system" → model, LLM, Claude, Opus, Sonnet,
 Haiku, `GATHER_MODEL`, … Then one `list_issues` per term with `query` and
-`team=LINEAR_TEAM_ID` — the **whole team**, as capture's dedup does, not only your foundry
+`team=LINEAR_TEAM_ID` — the **whole team**, as capture's dedup does, not only your ingenium
 set; Canceled and archived stay out unless the user asks.
 
 De-dupe by identifier and **rank by relevance** — read the titles and descriptions, and
@@ -51,20 +51,20 @@ top:
   flight. Otherwise say what stops it — "blocked by HIS-x", "split — fire its
   sub-issues", "clashes with HIS-y in flight".
 - **Firing / Review** → in flight; its PR if it has one. For live session state →
-  `/foundry:next`.
+  `/ingenium:next`.
 - **Done** → done (with its PR), so the user knows it's already shipped.
-- **Not in your foundry set** (no `AUTO_LABELS`) → whose it is; the move is `enrich` to
+- **Not in your ingenium set** (no `AUTO_LABELS`) → whose it is; the move is `enrich` to
   adopt — only if it's unassigned or yours.
 
 ## 4. Report
 Most relevant first. Per hit: identifier · title · state · verdict (**fireable** /
 **blocked by X** / **enrich** / **explore → enrich** / **investigate → enrich** /
 **propose → enrich** / **in flight** / **done**) · one line on why it matched when the title doesn't say. Nothing
-relevant → say so, and offer `/foundry:capture` for it.
+relevant → say so, and offer `/ingenium:capture` for it.
 
 Then **stop.** End with the obvious next step as an offer ("fire HIS-12?", "enrich
-HIS-40?"), and wait — the hand-off to `/foundry:fire`, `/foundry:enrich`,
-`/foundry:explore` or `/foundry:investigate` happens only on the user's go, and fire still
+HIS-40?"), and wait — the hand-off to `/ingenium:fire`, `/ingenium:enrich`,
+`/ingenium:explore` or `/ingenium:investigate` happens only on the user's go, and fire still
 needs its own explicit go.
 
 ## Style

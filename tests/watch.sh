@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Self-check for `foundry-launch -Watch`: which session and PR changes wake the control tab.
+# Self-check for `ingenium-launch -Watch`: which session and PR changes wake the control tab.
 # Fakes `gh` and `claude` on PATH; a throwaway git repo stands in for the product repo.
 #   bash tests/watch.sh          -> prints one line per case, exits 1 on any failure
 set -u
-L="$(cd "$(dirname "$0")/.." && pwd)/bin/foundry-launch"
+L="$(cd "$(dirname "$0")/.." && pwd)/bin/ingenium-launch"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 win() { if command -v cygpath >/dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
 mkdir -p "$T/bin" "$T/other"
@@ -18,7 +18,7 @@ GH
 echo '[]' > "$T/prs.json"
 printf '#!/usr/bin/env bash\n[ "$1" = agents ] && cat "%s/agents.json"\n' "$T" > "$T/bin/claude"
 chmod +x "$T/bin/"*; export PATH="$T/bin:$PATH"
-export FOUNDRY_WATCH_INTERVAL=0.2
+export INGENIUM_WATCH_INTERVAL=0.2
 git init -q -b main "$T/r"; git -C "$T/r" commit -q --allow-empty -m init
 mkdir -p "$T/r/.fire"; : > "$T/r/.fire/seed-his-1.txt"
 
@@ -69,58 +69,58 @@ quiet() {  # quiet <name>: the watch must keep running and print nothing
   if [ "$rc" = running ] && [ -z "$out" ]; then echo "ok   $1"; else echo "FAIL $1 (rc=$rc out=$out)"; fail=1; fi
 }
 
-agents a1:his-1:working;  says  "new session reported"             "foundry-watch his-1: working"
-agents a1:his-1:done;     says  "working to done reported"         "foundry-watch his-1: done · PR https://pr/7"
+agents a1:his-1:working;  says  "new session reported"             "ingenium-watch his-1: working"
+agents a1:his-1:done;     says  "working to done reported"         "ingenium-watch his-1: done · PR https://pr/7"
                           quiet "unchanged state stays quiet"
 agents a1:his-1:working;  quiet "back to working stays quiet"
-agents a1:his-1:done;     says  "done-working-done reported again" "foundry-watch his-1: done · PR https://pr/7"
-agents a1:his-1:blocked;  says  "blocked reported"                 "foundry-watch his-1: blocked"
-agents a1:his-1:failed;   says  "failed reported"                  "foundry-watch his-1: failed"
-agents;                   says  "vanished session reported gone"   "foundry-watch his-1: gone"
+agents a1:his-1:done;     says  "done-working-done reported again" "ingenium-watch his-1: done · PR https://pr/7"
+agents a1:his-1:blocked;  says  "blocked reported"                 "ingenium-watch his-1: blocked"
+agents a1:his-1:failed;   says  "failed reported"                  "ingenium-watch his-1: failed"
+agents;                   says  "vanished session reported gone"   "ingenium-watch his-1: gone"
 
 forget; agents a1:his-1:working; run -Watch   # the control tab saw it working, then was busy
-agents a1:his-1:blocked;  says  "change while no watch ran is reported on next arm" "foundry-watch his-1: blocked"
+agents a1:his-1:blocked;  says  "change while no watch ran is reported on next arm" "ingenium-watch his-1: blocked"
 
-agents a1:his-1:done;     FOUNDRY_WATCH_INTERVAL=30 \
-                          says  "a change is reported before the first sleep" "foundry-watch his-1: done · PR https://pr/7"
+agents a1:his-1:done;     INGENIUM_WATCH_INTERVAL=30 \
+                          says  "a change is reported before the first sleep" "ingenium-watch his-1: done · PR https://pr/7"
 
 forget; agents a1:his-1:working a2:his-1:blocked; run -Watch   # keyed by worktree, a2 would hide a1's change
 agents a1:his-1:done a2:his-1:blocked
-                          says  "two sessions in one worktree both tracked" "foundry-watch his-1: done · PR https://pr/7"
+                          says  "two sessions in one worktree both tracked" "ingenium-watch his-1: done · PR https://pr/7"
 forget; agents e1:~his-1:blocked
-                          says  "session still at the repo root is matched by name" "foundry-watch his-1: blocked"
+                          says  "session still at the repo root is matched by name" "ingenium-watch his-1: blocked"
 : > "$T/r/.fire/seed-his-3.txt"   # several lines in one round: none may lose its PR (CRLF from Windows python)
 forget; agents a1:his-1:done d1:his-3:done
                           says  "two sessions done in one round both carry their PR" \
-                                "foundry-watch his-1: done · PR https://pr/7
-foundry-watch his-3: done · PR https://pr/7"
+                                "ingenium-watch his-1: done · PR https://pr/7
+ingenium-watch his-3: done · PR https://pr/7"
 forget; agents b1:his-2:blocked;  quiet "worktree without a seed ignored"
 forget; agents c1:@his-1:blocked; quiet "other repo's session ignored"
 
 # PR events on a fired branch; the session stays `working` throughout
 forget; agents a1:his-1:working; prs; run -Watch
-prs his-1:88:1a2b3c4d5e:pending;     says  "pr opened reported"              "foundry-watch his-1: pr #88 opened"
+prs his-1:88:1a2b3c4d5e:pending;     says  "pr opened reported"              "ingenium-watch his-1: pr #88 opened"
                                      quiet "unchanged pr stays quiet"
-prs his-1:88:1a2b3c4d5e:success;     says  "checks settling reported"        "foundry-watch his-1: pr #88 checks success"
-prs his-1:88:9f8e7d6c5b:pending;     says  "head change reported"            "foundry-watch his-1: pr #88 head 9f8e7d6"
-prs his-1:88:9f8e7d6c5b:failure;     says  "red checks reported"             "foundry-watch his-1: pr #88 checks failure"
+prs his-1:88:1a2b3c4d5e:success;     says  "checks settling reported"        "ingenium-watch his-1: pr #88 checks success"
+prs his-1:88:9f8e7d6c5b:pending;     says  "head change reported"            "ingenium-watch his-1: pr #88 head 9f8e7d6"
+prs his-1:88:9f8e7d6c5b:failure;     says  "red checks reported"             "ingenium-watch his-1: pr #88 checks failure"
 prs his-1:88:9f8e7d6c5b:pending;     quiet "checks going pending stays quiet"
-echo MERGED > "$T/prstate"; prs;     says  "merged pr reported"              "foundry-watch his-1: pr #88 merged"
-prs his-1:89:abcdef1234:none;        says  "new pr reported opened"          "foundry-watch his-1: pr #89 opened"
-echo CLOSED > "$T/prstate"; prs;     says  "closed pr reported"              "foundry-watch his-1: pr #89 closed"
+echo MERGED > "$T/prstate"; prs;     says  "merged pr reported"              "ingenium-watch his-1: pr #88 merged"
+prs his-1:89:abcdef1234:none;        says  "new pr reported opened"          "ingenium-watch his-1: pr #89 opened"
+echo CLOSED > "$T/prstate"; prs;     says  "closed pr reported"              "ingenium-watch his-1: pr #89 closed"
 prs his-2:90:abcdef1234:pending;     quiet "pr of an unfired branch ignored"
 prs @his-1:91:abcdef1234:success;    quiet "fork's pr on a fired branch name ignored"
 prs; forget; agents a1:his-1:done
-prs his-1:88:1a2b3c4d5e:success;     says  "session and pr in one round both reported"                                            "foundry-watch his-1: done · PR https://pr/7
-foundry-watch his-1: pr #88 opened"
+prs his-1:88:1a2b3c4d5e:success;     says  "session and pr in one round both reported"                                            "ingenium-watch his-1: done · PR https://pr/7
+ingenium-watch his-1: pr #88 opened"
 
-forget; rm -f "$T/prs.json"; TRIES=40 FOUNDRY_WATCH_INTERVAL=0 run -Watch
-if [ "$rc" = 1 ] && [ "$out" = "foundry-watch: error - can't read gh pr list (gh auth?)" ]
+forget; rm -f "$T/prs.json"; TRIES=40 INGENIUM_WATCH_INTERVAL=0 run -Watch
+if [ "$rc" = 1 ] && [ "$out" = "ingenium-watch: error - can't read gh pr list (gh auth?)" ]
 then echo "ok   gh failing errors out"; else echo "FAIL gh failing errors out (rc=$rc out=$out)"; fail=1; fi
 echo '[]' > "$T/prs.json"
 
-forget; rm -f "$T/agents.json"; TRIES=40 FOUNDRY_WATCH_INTERVAL=0 run -Watch   # five failing rounds: give it time
-if [ "$rc" = 1 ] && [ "$out" = "foundry-watch: error - can't read claude agents --json (python3 missing?)" ]
+forget; rm -f "$T/agents.json"; TRIES=40 INGENIUM_WATCH_INTERVAL=0 run -Watch   # five failing rounds: give it time
+if [ "$rc" = 1 ] && [ "$out" = "ingenium-watch: error - can't read claude agents --json (python3 missing?)" ]
 then echo "ok   unreadable agent view errors out"; else echo "FAIL unreadable agent view errors out (rc=$rc out=$out)"; fail=1; fi
 agents; run -Name his-1 -Watch
 case "$rc:$out" in 1:*"-Watch takes no -Name"*) echo "ok   -Watch with -Name refused" ;;

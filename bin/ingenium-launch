@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# foundry launcher. Added to PATH when the plugin is enabled, so the `fire` skill
-# can call `foundry-launch` without knowing the plugin's install path.
+# ingenium launcher. Added to PATH when the plugin is enabled, so the `fire` skill
+# can call `ingenium-launch` without knowing the plugin's install path.
 #
-#   foundry-launch -Name his-123 -SeedFile .fire/his-123.txt [-PermissionMode auto]
+#   ingenium-launch -Name his-123 -SeedFile .fire/his-123.txt [-PermissionMode auto]
 #                  [-Model sonnet] [-Effort medium]
-#   foundry-launch -Name his-123 -Here
-#   foundry-launch -Name his-124 -SeedFile .fire/his-124.txt -Parent his-123   (stacked)
-#   foundry-launch -Name his-124 -Restack
-#   foundry-launch -Name his-123 -Resume
-#   foundry-launch -Watch
-#   foundry-launch -Name his-123 -Cleanup [-Discard]
-#   foundry-launch -Version
+#   ingenium-launch -Name his-123 -Here
+#   ingenium-launch -Name his-124 -SeedFile .fire/his-124.txt -Parent his-123   (stacked)
+#   ingenium-launch -Name his-124 -Restack
+#   ingenium-launch -Name his-123 -Resume
+#   ingenium-launch -Watch
+#   ingenium-launch -Name his-123 -Cleanup [-Discard]
+#   ingenium-launch -Version
 #
 # Fires a BACKGROUND Claude Code session in its own git worktree, seeded with a
 # task brief. Watch it in agent view: `claude agents`, or press <- on an empty
@@ -24,7 +24,7 @@
 # a stacked branch sits on: parent=<name>, onto=<sha>, prev=<sha before the last restack>.
 set -uo pipefail
 
-die() { echo "foundry-launch: $*" >&2; exit 1; }
+die() { echo "ingenium-launch: $*" >&2; exit 1; }
 
 need() { [ $# -ge 2 ] || die "$1 needs a value"; }  # bash 3.2-safe (macOS): no ;;&
 
@@ -70,7 +70,7 @@ while [ $# -gt 0 ]; do
     -Discard|-discard|--discard)  discard=true; shift ;;
     -Version|-version|--version)
       # The plugin root is one level above bin/, wherever the cache put it.
-      sed -n 's/.*"version": *"\([^"]*\)".*/foundry \1/p' "$(dirname "$0")/../.claude-plugin/plugin.json"
+      sed -n 's/.*"version": *"\([^"]*\)".*/ingenium \1/p' "$(dirname "$0")/../.claude-plugin/plugin.json"
       exit 0 ;;
     *) die "unknown argument: $1" ;;
   esac
@@ -94,7 +94,7 @@ if $watch; then
   # mid-report repeats them instead of losing them.
   # Sessions are keyed by session id: two sessions can share one worktree. PRs by
   # worktree; one that left the open list prints "pr-gone <number>" for the loop to look
-  # up. Only worktrees foundry fired (they have a seed) count, so other background
+  # up. Only worktrees ingenium fired (they have a seed) count, so other background
   # sessions and PRs don't wake the board.
   # Paths compare as the OS does: case-insensitively on Windows only.
   # read, not $(cat <<'PY'): bash 3.2 (macOS) scans a heredoc inside $(...) for quotes,
@@ -163,7 +163,7 @@ PY
     # (~360 gh calls an hour). A session that was just sent work still reads `done`
     # until it picks the message up - that equals what was seen last, so nothing is
     # reported, and its `working` is on record before it can finish again.
-    $first || sleep "${FOUNDRY_WATCH_INTERVAL:-20}"; first=false
+    $first || sleep "${INGENIUM_WATCH_INTERVAL:-20}"; first=false
     # Unreadable state (claude agents or gh failing, python3 missing) must not spin forever.
     # shortcut: --limit 200 open PRs; a repo with more could miss a fired one's PR.
     why=""
@@ -174,7 +174,7 @@ PY
       || why="claude agents --json (python3 missing?)"
     if [ -n "$why" ]; then
       fails=$((fails + 1))
-      [ "$fails" -lt 5 ] || { echo "foundry-watch: error - can't read $why"; exit 1; }
+      [ "$fails" -lt 5 ] || { echo "ingenium-watch: error - can't read $why"; exit 1; }
       continue
     fi
     fails=0
@@ -184,12 +184,12 @@ PY
         case "$what" in
           done)
             pr="$(own_pr "worktree-$wt" all url .url)"
-            echo "foundry-watch $wt: done${pr:+ · PR $pr}" ;;
+            echo "ingenium-watch $wt: done${pr:+ · PR $pr}" ;;
           pr-gone\ *)  # left the open list: merged or closed
             n="${what#pr-gone }"
             st="$(gh pr view "$n" --json state --jq .state 2>/dev/null | tr '[:upper:]' '[:lower:]')"
-            echo "foundry-watch $wt: pr #$n ${st:-no longer open}" ;;
-          *) echo "foundry-watch $wt: $what" ;;
+            echo "ingenium-watch $wt: pr #$n ${st:-no longer open}" ;;
+          *) echo "ingenium-watch $wt: $what" ;;
         esac
       done <<EOF
 $out
@@ -259,7 +259,7 @@ EOF
   [ -z "$tip" ] || git -C "$repo" branch -D "$branch" >/dev/null
   [ "$st" != CLOSED ] || git -C "$repo" push -q origin --delete "$branch" 2>/dev/null || true
   rm -f "$repo/.fire/$name.here" "$repo/.fire/$name.stack"
-  echo "foundry-cleanup $name: removed worktree, branch and session"
+  echo "ingenium-cleanup $name: removed worktree, branch and session"
   exit 0
 fi
 
@@ -295,7 +295,7 @@ if $restack; then
       if [ "$(git -C "$wt" rev-parse HEAD)" = "$synced" ]; then
         git -C "$wt" reset -q --hard "$new_remote"
       elif ! git -C "$wt" rebase -q --onto "$new_remote" "$synced"; then
-        echo "foundry-restack $name: conflicts replaying local commits onto origin/$branch:"
+        echo "ingenium-restack $name: conflicts replaying local commits onto origin/$branch:"
         git -C "$wt" diff --name-only --diff-filter=U; exit 3
       fi
     fi
@@ -322,7 +322,7 @@ if $restack; then
   # Written first: after a conflict, `git rebase --continue` finishes on top of tsha.
   [ ! -f "$mk" ] || printf 'parent=%s\nonto=%s\nprev=%s\n' "$parent" "$tsha" "$from" > "$mk"
   if [ "$from" != "$tsha" ] && ! git -C "$wt" rebase -q --onto "$tsha" "$from"; then
-    echo "foundry-restack $name: conflicts rebasing onto $target:"
+    echo "ingenium-restack $name: conflicts rebasing onto $target:"
     git -C "$wt" diff --name-only --diff-filter=U; exit 3
   fi
   if [ -n "$new_remote" ] && [ "$(git -C "$wt" rev-parse HEAD)" != "$new_remote" ]; then
@@ -335,7 +335,7 @@ $(own_pr "$branch" open number,baseRefName '"\(.number) \(.baseRefName)"')
 EOF
     if [ -n "${num:-}" ] && [ "${pbase:-$base}" != "$base" ]; then gh pr edit "$num" --base "$base" >/dev/null || die "could not retarget PR #$num to $base"; fi
   fi
-  echo "foundry-restack $name: on $target ($(git -C "$repo" rev-parse --short "$tsha"))"
+  echo "ingenium-restack $name: on $target ($(git -C "$repo" rev-parse --short "$tsha"))"
   children=""
   for f in "$repo"/.fire/*.stack; do
     if [ -f "$f" ] && [ "$(stack_get "$f" parent)" = "$name" ]; then
@@ -355,7 +355,7 @@ if $resume; then
   echo "Session '$name' lives in agent view."
   echo "  press <- on an empty prompt (or run: claude agents), select '$name', Enter to attach"
   echo "  machine-readable: claude agents --json"
-  echo "  wait for them:    foundry-launch -Watch   (every fired session in this repo)"
+  echo "  wait for them:    ingenium-launch -Watch   (every fired session in this repo)"
   exit 0
 fi
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Self-check for `foundry-launch -Here`: the worktree + marker of a foreground build.
+# Self-check for `ingenium-launch -Here`: the worktree + marker of a foreground build.
 # Fakes `gh` and `claude` on PATH; a bare repo stands in for origin.
 #   bash tests/here.sh           -> prints one line per case, exits 1 on any failure
 set -u
-L="$(cd "$(dirname "$0")/.." && pwd)/bin/foundry-launch"
+L="$(cd "$(dirname "$0")/.." && pwd)/bin/ingenium-launch"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/bin"
 printf '#!/usr/bin/env bash\ncat "%s/pr"\n' "$T" > "$T/bin/gh"

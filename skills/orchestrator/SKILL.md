@@ -12,7 +12,7 @@ description: >-
   ONE Ready issue with a signed-off plan → fire; several issues to prepare → batch.
 ---
 
-# foundry · orchestrator
+# ingenium · orchestrator
 
 You are the orchestrator. You own the plan, the decisions and the final result. Subagents do
 the bulk of the work; you brief them, check what they return, and decide what is accepted.
@@ -21,29 +21,29 @@ The user wants to hand over a goal and get it back solved, not to steer each ste
 Arguments, if any, are the task: an issue id, a link, or a description. If there are none,
 the task is whatever the user just asked for in the conversation.
 
-Needs no `foundry.config` and no Linear — it works in any repo. Reply in the user's
-language (fall back to `LANGUAGE` in `foundry.config`, else English); code, commits and
+Needs no `ingenium.config` and no Linear — it works in any repo. Reply in the user's
+language (fall back to `LANGUAGE` in `ingenium.config`, else English); code, commits and
 briefs to agents stay in English.
 
-## Where it sits in foundry
+## Where it sits in ingenium
 Beside the pipeline, like `cast`: the pipeline is one issue → one worktree session → one
 PR; this is for the work that doesn't have that shape.
 - **Only in the main session.** Subagents can't spawn agents — never run this from inside
   one (a `batch` or `morning` subagent).
 - **A Ready issue with a signed-off plan, shaped as one PR, is `fire`'s.** Say so in one
-  line and offer `/foundry:fire <ISSUE>` instead of building it here. The user insists →
+  line and offer `/ingenium:fire <ISSUE>` instead of building it here. The user insists →
   go on.
 - **Never the go for `fire`.** Orchestrating a task never launches a fired session, and a
   part is never "fire ISSUE"; fire keeps its own explicit-go gate.
 - **Work in flight.** Before any part edits code: the issues in `STATE_FIRING` /
-  `STATE_REVIEW` (when `foundry.config` is there) and the worktrees under
+  `STATE_REVIEW` (when `ingenium.config` is there) and the worktrees under
   `.claude/worktrees/`. A part whose files overlap one's `Touches:` → name the clash and
   ask once.
 - **Code parts are written small and plain** — fire §Small and plain's rules go in the
   brief of every part that writes code, word for word.
-- **Out:** code changes left in the checkout at the end → offer `/foundry:cast` (QA gate
+- **Out:** code changes left in the checkout at the end → offer `/ingenium:cast` (QA gate
   + PR); never commit to or push the default branch yourself. A finding outside the task
-  → offer `/foundry:capture`, one line each, in the final report.
+  → offer `/ingenium:capture`, one line each, in the final report.
 
 ## 1. Understand before you split
 
@@ -136,5 +136,5 @@ Lead with what was achieved and what state things are in. Then:
 - What needs their input, and what you assumed meanwhile.
 - What was not done or not verified.
 - Manual steps only they can take.
-- Code changes waiting in the checkout → `/foundry:cast`; findings worth filing →
-  `/foundry:capture`.
+- Code changes waiting in the checkout → `/ingenium:cast`; findings worth filing →
+  `/ingenium:capture`.

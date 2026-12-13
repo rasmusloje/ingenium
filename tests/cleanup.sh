@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Self-check for `foundry-launch -Cleanup`, the one destructive path in the launcher.
+# Self-check for `ingenium-launch -Cleanup`, the one destructive path in the launcher.
 # Fakes `gh` and `claude` on PATH; a throwaway git repo stands in for the product repo.
 #   bash tests/cleanup.sh        -> prints one line per case, exits 1 on any failure
 set -u
-L="$(cd "$(dirname "$0")/.." && pwd)/bin/foundry-launch"
+L="$(cd "$(dirname "$0")/.." && pwd)/bin/ingenium-launch"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 win() { if command -v cygpath >/dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
 mkdir -p "$T/bin"

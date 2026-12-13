@@ -1,12 +1,12 @@
-# foundry config — run /foundry:setup to fill this, or edit by hand.
-# foundry runs INSIDE the product repo; the launcher derives the repo from git.
+# ingenium config — run /ingenium:setup to fill this, or edit by hand.
+# ingenium runs INSIDE the product repo; the launcher derives the repo from git.
 LINEAR_TEAM_ID = <your Linear team id>
 LINEAR_USER    = <your Linear login email>
 LINEAR_USER_ID = <resolved from LINEAR_USER by setup>
 AUTO_LABELS    = <comma-separated labels to stamp on every issue; may be empty>
 LANGUAGE       = en
 
-# Foundry Type group — what a captured thought IS (input type; mutually exclusive)
+# Ingenium Type group — what a captured thought IS (input type; mutually exclusive)
 TYPES          = Idea, Observation, Feedback
 # Work kind — what it turns INTO at enrich (reuse existing team labels)
 WORK_KINDS     = Bug, Feature, Improvement
@@ -18,24 +18,24 @@ STATE_FIRING   = In Progress
 STATE_REVIEW   = In Review
 STATE_DONE     = Done
 
-# foundry:list — optional widening of the wide read (both default false)
+# ingenium:list — optional widening of the wide read (both default false)
 LIST_INCLUDE_ASSIGNED_TO_ME = false   # also show every issue assigned to you, not just labelled ones
 LIST_CYCLE_UNASSIGNED_TABLE = false   # add a separate table of unassigned issues in the active cycle
 
-# foundry:morning / batch — optional (defaults shown)
+# ingenium:morning / batch — optional (defaults shown)
 DUE_SOON_DAYS  = 3   # "due soon" horizon in days
 AUTOPILOT_MAX  = 0   # no-think captures morning may auto-enrich AND fire per run; 0 = off
                      # (setup asks). Each autopilot miss in the last 14 days lowers it by one.
 
-# foundry:fire — optional; empty = your own default model / effort
+# ingenium:fire — optional; empty = your own default model / effort
 FIRE_MODEL     =     # model the fired session builds on: an alias or id (sonnet, opus, …)
 FIRE_EFFORT    =     # its effort: low | medium | high | xhigh | max
 REVIEW_MODEL   =     # model of the independent review: an alias (sonnet, opus, …)
 REVIEW_EFFORT  =     # its effort: low | medium | high | xhigh | max
 
-# foundry:fire / cast — who runs the full test suite (setup asks; empty = fire detects it)
+# ingenium:fire / cast — who runs the full test suite (setup asks; empty = fire detects it)
 FULL_SUITE     =     # ci: PR CI runs it — the session runs the affected tests, then waits for CI
                      # local: the session runs it once before the PR (no PR CI, or CI skips tests)
 
-# foundry:morning / enrich / investigate — optional; empty = the session's own model
+# ingenium:morning / enrich / investigate — optional; empty = the session's own model
 GATHER_MODEL   =     # model of the read-only lookup subagents: an alias (haiku, sonnet, …)
