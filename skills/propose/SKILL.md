@@ -11,7 +11,7 @@ description: >-
   should look → explore; why it's broken → investigate; the plan → enrich.
 ---
 
-# foundry · propose
+# ingenium · propose
 
 Capture → investigate / explore (optional) → **propose** (optional) → enrich → fire. One
 short pitch — is it worth doing, and roughly how — settled before enrich spends a plan on
@@ -19,7 +19,7 @@ it. Investigate says why, explore shows how it looks; propose says what to do ab
 and whether it's worth it.
 
 ## 1. Load config & the subject
-`foundry.config` (repo root): `LANGUAGE`, optional `GATHER_MODEL`; reply in the user's
+`ingenium.config` (repo root): `LANGUAGE`, optional `GATHER_MODEL`; reply in the user's
 language (fall back to `LANGUAGE`). Two ways to call it:
 - **An issue, optionally + text** — `get_issue`. Works on any issue and changes no state
   or labels. The text is the angle: a direction to pitch, a constraint — it steers, the
@@ -41,7 +41,7 @@ At most ~10 lines, in the user's language:
   an estimate. Bigger than L → it's several issues; say so.
 - **Approach** — 3–5 lines: what changes, where (real files/components), in plain words.
   Two approaches genuinely open → one line each + your pick; more than that, or it's
-  about how it looks → `/foundry:explore` instead.
+  about how it looks → `/ingenium:explore` instead.
 - **Out** — what this deliberately doesn't do.
 - **Risks** — the one or two things most likely to blow the appetite.
 
@@ -54,14 +54,14 @@ different angle, or kills it. Revise until backed or killed — no other review 
 ## 4. Save to Linear
 **On an issue** — backed → at the top of the description `**Proposal:** backed <date>`,
 the `**Value:**` line (replace an `open` one), and a `## Proposal` section with the six
-fields. Keep state and labels. Killed → comment `foundry proposal killed: <why> — <date>`
+fields. Keep state and labels. Killed → comment `ingenium proposal killed: <why> — <date>`
 and offer to move it to the team's canceled state; only on a yes.
 
-**No issue** — backed → offer to file it: one yes runs `/foundry:capture` (Idea, the
+**No issue** — backed → offer to file it: one yes runs `/ingenium:capture` (Idea, the
 Value line already settled), then saves as above on the new issue. Killed → nothing is
 filed.
 
 ## 5. Report
-Backed or killed, the value and appetite in one line each. Next is `/foundry:enrich`,
+Backed or killed, the value and appetite in one line each. Next is `/ingenium:enrich`,
 which plans this proposal and holds the plan to its appetite — don't start it without a
 go.

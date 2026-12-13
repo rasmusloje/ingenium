@@ -1,7 +1,7 @@
 ---
 name: batch
 description: >-
-  Enrich SEVERAL Linear issues in one sitting and fire them in parallel — foundry
+  Enrich SEVERAL Linear issues in one sitting and fire them in parallel — ingenium
   researches and drafts every plan itself, asks only the human-gated questions for all
   of them in one round, one visual page to sign off, then fires the approved,
   conflict-free set. Use when the user says "batch enrich", "enrich these 5", "bundle",
@@ -9,22 +9,22 @@ description: >-
   "gør 5 klar", "berig flere på én gang", "planlægningssession". One issue → enrich.
 ---
 
-# foundry · batch
+# ingenium · batch
 
 Many issues → prepared in one sitting → fired in parallel. The user's time goes only to
 decisions; everything else happens without them.
 
 ## 1. Pick the issues
-`foundry.config` missing or holding `<placeholders>` → `/foundry:setup` first, and stop.
+`ingenium.config` missing or holding `<placeholders>` → `/ingenium:setup` first, and stop.
 Reply in the user's language (fall back to `LANGUAGE`).
 Explicit identifiers → those. A number ("batch 5") → the N easiest `STATE_CAPTURED`
-issues in your foundry set (carrying every `AUTO_LABELS`; none configured → assigned to
-`LINEAR_USER_ID`; smallest, clearest intent — same read as `morning` §6). Captures with an unanswered `foundry question:` belong here:
+issues in your ingenium set (carrying every `AUTO_LABELS`; none configured → assigned to
+`LINEAR_USER_ID`; smallest, clearest intent — same read as `morning` §6). Captures with an unanswered `ingenium question:` belong here:
 the round is where they get answered. Default 5. Show the picked list in one line and
 go — don't wait for a yes.
 
 ## 2. Research + draft — autonomous, in parallel
-One subagent per issue, all at once. Each runs `/foundry:enrich` steps 1–5 for its issue
+One subagent per issue, all at once. Each runs `/ingenium:enrich` steps 1–5 for its issue
 (load, work kind, read code + data, decide everything non-gated, draft the plan, trim,
 cross-check). A subagent can't talk to the user, so it **never asks and never writes to
 Linear** — anything enrich would stop for comes back as a question instead:
@@ -61,12 +61,12 @@ never reach Ready and fire would refuse them.
 Then fire — **signing off in a batch is the go**, no second confirmation. Walk the
 saved issues smallest first:
 - its `Touches:` clashes with nothing in flight (fire §1) and nothing fired earlier in
-  this walk → `/foundry:fire`, one launch after another (fire §Parallel);
+  this walk → `/ingenium:fire`, one launch after another (fire §Parallel);
 - it clashes → don't fire it; set it `blocked-by` the one issue it clashes with that is
   already in flight or was fired in this walk — always an earlier one, so two issues
   never block each other. `next` and `morning` offer it once that one is Done.
 
 ## 6. Report
 One table: issue · work kind · fired / blocked by X / explore first / investigate first / grill first / dropped. No
-watch runs here: the control tab (`/foundry:watch`) follows the fired ones — none open →
+watch runs here: the control tab (`/ingenium:watch`) follows the fired ones — none open →
 `next` shows them.

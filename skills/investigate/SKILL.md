@@ -11,14 +11,14 @@ description: >-
   capture and enrich; how it should look or be built → explore; the fix plan → enrich.
 ---
 
-# foundry · investigate
+# ingenium · investigate
 
 Capture → **investigate** (optional) → enrich → fire. Find out *why* before anyone plans a
 fix — enrich then plans against the cause, not the symptom. Explore looks forward (how
 should it be); investigate looks back (why is it like this).
 
 ## 1. Load config & the subject
-`foundry.config` (repo root): `LANGUAGE`, optional `GATHER_MODEL`; reply in the user's
+`ingenium.config` (repo root): `LANGUAGE`, optional `GATHER_MODEL`; reply in the user's
 language (fall back to `LANGUAGE`). Two ways to call it:
 - **An issue, optionally + text** — `get_issue`. Works on any issue and changes no state
   or labels. The text is the angle: what was just seen, a suspicion to check, where to
@@ -26,7 +26,7 @@ language (fall back to `LANGUAGE`). Two ways to call it:
 - **Text only** — a raw symptom, no issue, and none is created up front: the outcome
   decides whether there's anything to file (§6).
 
-foundry runs INSIDE the product repo, so read the code **directly**. **Change nothing in
+ingenium runs INSIDE the product repo, so read the code **directly**. **Change nothing in
 it** — no fix, no test file, no commit; a throwaway script lives outside the repo. The
 fix is `fire`'s job.
 
@@ -77,12 +77,12 @@ pitches it, `enrich` plans it). Any other verdict → the same section with that
 line. Keep state and labels; never close or move the issue without a go.
 
 **No issue** — the findings go in the chat. A defect (or a change worth making) → offer
-to file it: one yes runs `/foundry:capture` (Observation, `**Source:** foundry
+to file it: one yes runs `/ingenium:capture` (Observation, `**Source:** ingenium
 investigate`), then saves as above on the new issue. Nothing to fix → nothing is filed.
 
 Several things → one issue each.
 
 ## 7. Report
 Verdict, cause, confidence and evidence, one line each; what's still open. Next is
-`/foundry:enrich` (or `/foundry:propose` first, to pitch the fix and weigh it), which
+`/ingenium:enrich` (or `/ingenium:propose` first, to pitch the fix and weigh it), which
 plans the fix on this cause — don't start it without a go.

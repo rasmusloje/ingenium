@@ -3,7 +3,7 @@
 # Fakes `claude` on PATH (it records its arguments); a bare repo stands in for origin.
 #   bash tests/launch.sh         -> prints one line per case, exits 1 on any failure
 set -u
-L="$(cd "$(dirname "$0")/.." && pwd)/bin/foundry-launch"
+L="$(cd "$(dirname "$0")/.." && pwd)/bin/ingenium-launch"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/bin"
 printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@" > "%s/args"\n' "$T" > "$T/bin/claude"

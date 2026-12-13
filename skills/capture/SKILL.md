@@ -7,18 +7,18 @@ description: >-
   feedback", "capture this", "log this", "note this", "put this in Linear", "add to my
   backlog", or pastes something to file. Danish: "jeg har en idé", "log lige det her",
   "skriv det ned", "læg det i Linear", "noter det". Only files — shaping it is enrich.
-  foundry's front door.
+  ingenium's front door.
 ---
 
-# foundry · capture
+# ingenium · capture
 
 Turn a dumped thought into a Linear issue — assigned to you, tagged with your
 auto-labels and one input type — so your whole brain is one Linear filter.
 
 ## 1. Load config
-Read `foundry.config` from the product-repo root (written by setup): `LINEAR_TEAM_ID`,
+Read `ingenium.config` from the product-repo root (written by setup): `LINEAR_TEAM_ID`,
 `LINEAR_USER_ID`, `AUTO_LABELS`, `TYPES`, `STATE_CAPTURED`, `LANGUAGE`. If missing or holding `<placeholders>`, run
-`/foundry:setup` first. Reply in the user's language (fall back to `LANGUAGE`); keep
+`/ingenium:setup` first. Reply in the user's language (fall back to `LANGUAGE`); keep
 captured content in its own language.
 
 ## 2. Split & classify
@@ -56,7 +56,7 @@ When unsure, show the candidate and let the user choose.
 
 ## 6. Ensure labels (idempotent)
 Resolve by NAME via `list_issue_labels`; create missing via `create_issue_label` (team
-`LINEAR_TEAM_ID`): every `AUTO_LABELS`, and the one `TYPES` value (a "Foundry Type"-group member
+`LINEAR_TEAM_ID`): every `AUTO_LABELS`, and the one `TYPES` value (an "Ingenium Type"-group member
 — exclusive). Setup usually made these already.
 
 ## 7. Create the issue
@@ -70,10 +70,10 @@ Resolve by NAME via `list_issue_labels`; create missing via `create_issue_label`
 
 ## 8. Report
 Identifier + url, type, labels, source, value. If you deduped, say what you linked to. Nudge:
-UI/UX or the approach still open → optionally explore it first (`/foundry:explore`);
-something's wrong and the cause is unknown → `/foundry:investigate` first; the value or
-what to do about it still unclear → `/foundry:propose` first; enrich it
-(`/foundry:enrich`) when it's ready to become real.
+UI/UX or the approach still open → optionally explore it first (`/ingenium:explore`);
+something's wrong and the cause is unknown → `/ingenium:investigate` first; the value or
+what to do about it still unclear → `/ingenium:propose` first; enrich it
+(`/ingenium:enrich`) when it's ready to become real.
 
 ## Style
 Concise, high-density. Propose the type + one-line title yourself. Confirm before

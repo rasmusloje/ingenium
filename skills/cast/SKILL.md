@@ -9,11 +9,11 @@ description: >-
   til en branch", "jeg lavede det på main". Planned work from Linear → fire.
 ---
 
-# foundry · cast
+# ingenium · cast
 
 Loose changes on main → a worktree off `origin/<base>` → the QA gate → a PR.
 `fire` is work that's planned; `cast` is work that already happened. Reply in the user's
-language (fall back to `LANGUAGE` in `foundry.config`, else English).
+language (fall back to `LANGUAGE` in `ingenium.config`, else English).
 
 ## 1. Pick the changes
 `git status --porcelain` + the session's own history of edits. Sort every dirty path:

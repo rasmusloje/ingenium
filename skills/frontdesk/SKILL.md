@@ -1,15 +1,15 @@
 ---
 name: frontdesk
 description: >-
-  foundry's front desk — the user talks to foundry in their own words and it routes to
-  the right foundry skill, or chains several for a combined request. Use when the user
-  addresses foundry directly ("foundry, …", "ask foundry to …", "/foundry:frontdesk"), when a
-  request spans several foundry steps ("capture this and get it ready", "do the
-  morning brief, then batch the easy ones"), or when it's unclear which foundry skill
-  fits. Danish: "foundry, …", "bed foundry om …", "hvad kan foundry".
+  ingenium's front desk — the user talks to ingenium in their own words and it routes to
+  the right ingenium skill, or chains several for a combined request. Use when the user
+  addresses ingenium directly ("ingenium, …", "ask ingenium to …", "/ingenium:frontdesk"), when a
+  request spans several ingenium steps ("capture this and get it ready", "do the
+  morning brief, then batch the easy ones"), or when it's unclear which ingenium skill
+  fits. Danish: "ingenium, …", "bed ingenium om …", "hvad kan ingenium".
 ---
 
-# foundry · frontdesk
+# ingenium · frontdesk
 
 Understand what the user wants, pick the skill(s), run them. English first; Danish is
 understood the same way. Reply in the user's language.
@@ -31,7 +31,7 @@ understood the same way. Reply in the user's language.
 | start the day: what shipped, what's broken, what's due, autopilot | `morning` |
 | find the issues about a topic, and how ready each is | `find` |
 | see everything / the backlog | `list` |
-| configure foundry | `setup` |
+| configure ingenium | `setup` |
 | know the installed version | `version` |
 
 ## Rules
@@ -43,7 +43,7 @@ understood the same way. Reply in the user's language.
   instead of creating one (someone else's, or already in flight) → stop, show what it
   linked to, ask. `enrich` split the work into sub-issues → the chain continues with the
   sub-issues, never the parent. A step that stopped for a question → the chain waits.
-- `foundry.config` missing or holding `<placeholders>` → route to `setup` first,
+- `ingenium.config` missing or holding `<placeholders>` → route to `setup` first,
   whatever was asked, then pick up the request.
 - **Genuinely ambiguous** (two skills fit and they'd do different things) → one short
   question with the two options, recommended one first. Never guess between a skill
@@ -52,6 +52,6 @@ understood the same way. Reply in the user's language.
   explicit "fire / launch / start / build" for a specific issue — the only exceptions
   are the ones fire itself names (morning / batch autopilot and batch sign-off). A chain
   ending in fire stops before it and asks unless the user said so outright.
-- No foundry skill fits → say so in one line and just help normally.
-- `/foundry:frontdesk` with nothing else → print the route table as a short menu, in the user's
+- No ingenium skill fits → say so in one line and just help normally.
+- `/ingenium:frontdesk` with nothing else → print the route table as a short menu, in the user's
   language, and stop.

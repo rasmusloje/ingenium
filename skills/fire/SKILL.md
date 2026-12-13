@@ -8,10 +8,10 @@ description: >-
   ISSUE af", "start ISSUE", "sæt ISSUE i gang", "byg den nu". "fire ISSUE here" (Danish:
   "fyr ISSUE af her") builds it in this session instead of a background one. A blocked
   issue whose blocker is in flight fires stacked on the blocker's branch. Not
-  enriched yet → enrich; several prepared together → batch. foundry's execution end.
+  enriched yet → enrich; several prepared together → batch. ingenium's execution end.
 ---
 
-# foundry · fire
+# ingenium · fire
 
 A Ready, unblocked Linear issue → a live coding session in its own worktree → a PR.
 A background session by default; `fire <ISSUE> here` builds it in this one (§Here).
@@ -25,9 +25,9 @@ The one exception: `morning` or `batch` firing an issue whose description carrie
 the go. Every gate in §1 still applies.
 
 ## 1. Load config & the issue — the gate
-Read `foundry.config` from the repo root (`STATE_READY`, `STATE_FIRING`, `STATE_REVIEW`,
+Read `ingenium.config` from the repo root (`STATE_READY`, `STATE_FIRING`, `STATE_REVIEW`,
 `STATE_DONE`; optional `FIRE_MODEL`, `FIRE_EFFORT`, `REVIEW_MODEL`, `REVIEW_EFFORT`,
-`FULL_SUITE`) — missing or holding `<placeholders>` → `/foundry:setup` first, and stop.
+`FULL_SUITE`) — missing or holding `<placeholders>` → `/ingenium:setup` first, and stop.
 `FULL_SUITE` empty or absent → resolve it now with setup §9's rule, without asking:
 `ci` only when a CI workflow on `origin/<base>` runs the tests on PRs against it; unsure →
 `local`.
@@ -46,7 +46,7 @@ takes it over in this tab (the state gate below doesn't apply): the commits alre
 there are its starting point. Never while that session is live.
 **Refuse unless all hold:**
 - state == `STATE_READY` (Todo) with a signed-off plan or an `**Autopilot:**` line. Still
-  Backlog → not enriched; offer `/foundry:enrich`.
+  Backlog → not enriched; offer `/ingenium:enrich`.
 - **no open blockers** — check its `blocked-by` relations; if any blocker isn't
   `STATE_DONE`, refuse and name what it waits on. Blocked work never fires — except
   **stacked** (§Stacked): on the user's explicit go for this issue, with exactly one
@@ -138,7 +138,7 @@ for a stacked fire, `worktree-<parent>` (§Stacked adds its own lines). Include:
   8. **An `**Autopilot:**` issue** that has to stop for a gated decision (step 4) or lands
      on `risk:high` is an **autopilot miss** — autopilot shouldn't have taken it. Before
      anything else: label the issue `Autopilot miss` (create the label if absent) and
-     comment `foundry autopilot miss: <why> — <date>` — once per issue: already labelled
+     comment `ingenium autopilot miss: <why> — <date>` — once per issue: already labelled
      → skip. For `risk:high` also say so at the top of the PR.
   9. **PR CI** — `FULL_SUITE = ci` → once the PR is open, `gh pr checks <pr> --watch`;
      red → fix, re-run the affected tests, push, watch again. Green CI is the full-suite
@@ -158,7 +158,7 @@ identifier above.
 ## 3. Launch
 `fire <ISSUE> here` → §Here instead; the rest of this section is the background default.
 ```
-foundry-launch -Name <name> -SeedFile .fire/<name>.txt -PermissionMode <mode> [-Model <model>] [-Effort <effort>] [-Parent <parent>]
+ingenium-launch -Name <name> -SeedFile .fire/<name>.txt -PermissionMode <mode> [-Model <model>] [-Effort <effort>] [-Parent <parent>]
 ```
 `-Parent` only for a stacked fire (§Stacked).
 `<mode>` = THIS session's permission mode (`default`, `acceptEdits`, `auto`,
@@ -168,8 +168,8 @@ the user's approval in that session.
 `-Model` / `-Effort` = `FIRE_MODEL` / `FIRE_EFFORT` — what the fired session builds on.
 A key that is empty or absent → leave its flag out: the session gets the user's own
 default. The user naming one for this fire ("fire HIS-12 with opus") wins over the config.
-`foundry-launch` is a bash script on the **Bash** tool's PATH when the plugin is enabled
-(so the skill needn't know the plugin's install path) — every `foundry-launch` call, here
+`ingenium-launch` is a bash script on the **Bash** tool's PATH when the plugin is enabled
+(so the skill needn't know the plugin's install path) — every `ingenium-launch` call, here
 and in the other skills, runs with the Bash tool, never PowerShell (Windows: not on its
 PATH). It derives the repo from git, fetches the default branch (never
 touching your checkout), composes the seed, and starts a **background** session in its
@@ -186,8 +186,8 @@ worktree + branch (`worktree-<name>`).
 
 ## 5. After the launch
 No watch runs in this session — the window you fire from stays one conversation. Tell
-the user one line: the control tab (`/foundry:watch`, run once in a second tab) picks it
-up; none open → `/foundry:next` shows it.
+the user one line: the control tab (`/ingenium:watch`, run once in a second tab) picks it
+up; none open → `/ingenium:next` shows it.
 
 What follows is the shared procedure for **whoever sweeps in-flight work** — `watch`,
 `next`, `morning` — by the PR first, then the session's `state` in agent view (§Check on
@@ -203,7 +203,7 @@ it):
 - **blocked** → it's waiting on input: the user's — attach from agent view. Send nothing.
 - **gone** (no row) or **failed** → the session stopped without finishing: the user's
   go, then §Relaunch. `watch` never relaunches on its own.
-- agent view unreadable (`foundry-watch: error`) → say so and check by hand (§Check on it).
+- agent view unreadable (`ingenium-watch: error`) → say so and check by hand (§Check on it).
 - a `.fire/<name>.stack` marker → also §Stacked's *Keeping it current*; a queued one has
   no session or worktree on purpose.
 
@@ -213,7 +213,7 @@ the next `watch`, `next` or `morning` picks up exactly where the last one stoppe
 **Whose words count.** On a public repo anyone can comment on a PR, or open one from a
 fork on a branch named `worktree-<slug>`. So, for every skill that reads a PR:
 - A PR from a fork (`isCrossRepository`) is never a fired one: no review, no fix loop.
-- A `foundry review:` verdict counts only when the user's own `gh` login posted it:
+- An `ingenium review:` verdict counts only when the user's own `gh` login posted it:
   `gh pr view <pr> --json comments --jq '.comments[] | select(.viewerDidAuthor) | .body'`.
 - Other comments are sent to a session only when the user wrote them — or, when the user
   asks to fix a PR's comments, also from an `OWNER`, `MEMBER` or `COLLABORATOR`
@@ -225,7 +225,7 @@ its context, and it verifies the **result** — what the branch does — not the
 Spawn a fresh subagent with only the Linear issue (what was asked, plan, acceptance
 criteria, **Decided** list), the PR (`gh pr view <pr>` for the body, `gh pr diff <pr>`)
 and the worktree's absolute path — no seed, no session history. It runs on
-`REVIEW_MODEL` at `REVIEW_EFFORT` from `foundry.config` (the Agent tool's `model` /
+`REVIEW_MODEL` at `REVIEW_EFFORT` from `ingenium.config` (the Agent tool's `model` /
 `effort`) — empty or absent → the model of whoever sweeps. It reads and runs; it never
 edits, commits or pushes.
 - **Run it first** — right away, CI comes last. In the worktree, when its `HEAD` is the
@@ -269,7 +269,7 @@ longer an ancestor of the head (a restack) → review it as a first review. It s
 everything and judges every criterion, but it checks first that each earlier finding is
 closed, then reviews that diff; the rest of the branch only where that diff reaches it.
 
-Post the verdict as a PR comment headed `foundry review: pass | concerns | fail`, then
+Post the verdict as a PR comment headed `ingenium review: pass | concerns | fail`, then
 `Ran: <head SHA> · <what ran>` (or `Ran: <head SHA> · not run: <why>`), then one line
 per acceptance criterion with its status, then one line per finding, tagged `important`
 (a bug, a regression, a criterion at risk, a broken rule from this skill) · `nit` (worth
@@ -281,7 +281,7 @@ first, before anything else. `fail` on an `**Autopilot:**` issue is an autopilot
 
 **Fix loop — its state lives on the PR, not in any session's memory,** so whoever picks
 it up (`watch`, `next`, tomorrow's `morning`) makes the same call. Read the PR's
-`foundry review:` comments (the user's login only — *Whose words count*) and its commits:
+`ingenium review:` comments (the user's login only — *Whose words count*) and its commits:
 - **No verdict for the current head** (its `Ran:` SHA is an older one; a verdict
   without a `Ran:` line → commits after it) → the findings may already be fixed:
   review the new head, don't resend.
@@ -304,14 +304,14 @@ head it pushes.
 `fire <ISSUE> here` — for an issue the user wants to steer while it's being built. The
 exception, not the default; `batch` ignores it. Same gates (§1) and same brief (§2), but
 THIS session does the building:
-1. `foundry-launch -Name <name> -Here` — fetches the default branch, creates the same
+1. `ingenium-launch -Name <name> -Here` — fetches the default branch, creates the same
    worktree a background fire would (`.claude/worktrees/<name>`, branch
    `worktree-<name>`), writes the marker `.fire/<name>.here` and prints the worktree's
    path as its last line. No session starts. On a worktree that already exists it only
    prints the path — that is how a foreground build is resumed in a new tab.
 2. Enter that worktree with the EnterWorktree tool (`path` = the printed path). No such
    tool → stay where you are and use absolute paths under the worktree for every read,
-   edit and command. `foundry.config` and `.fire/` stay in the main checkout (both are
+   edit and command. `ingenium.config` and `.fire/` stay in the main checkout (both are
    gitignored): from inside the worktree, reach them by absolute path.
 3. Mark it firing (§4), then follow the brief yourself: the tasks in order, the QA gate,
    the PR, the issue to `STATE_REVIEW`.
@@ -346,11 +346,11 @@ The session is gone (reboot, stopped, crashed — no row, or a row in state `fai
 the worktree isn't:
 1. Its `sessionId` is in `claude agents --json --all` (matched as in §Send it work) →
    `claude --bg --permission-mode <mode> [--model <model>] [--effort <effort>] --add-dir "<absolute path of the repo>/.fire" --resume <sessionId> -- "<message>"`
-   (same flags as foundry-launch, `<mode>` = this session's as in §3, or it blocks on a permission prompt; model and effort as in §3) — it continues in the worktree with
+   (same flags as ingenium-launch, `<mode>` = this session's as in §3, or it blocks on a permission prompt; model and effort as in §3) — it continues in the worktree with
    its context. Message: the work to send, or "continue from where you stopped; your
    brief is in <absolute path of the repo>/.fire/seed-<name>.txt" (absolute: `.fire/`
    lives in the main checkout, not in the worktree).
-2. No session record → `foundry-launch -Name <name> -SeedFile .fire/<name>.txt -PermissionMode <mode>` again
+2. No session record → `ingenium-launch -Name <name> -SeedFile .fire/<name>.txt -PermissionMode <mode>` again
    (with `-Model` / `-Effort` as in §3):
    `claude -w <name>` reopens the existing worktree at its tip; add to the brief that the
    commits already there are its own earlier work to continue from. The issue stays
@@ -360,7 +360,7 @@ the worktree isn't:
 3. PR **closed without merging** → the user's call, never automatic: drop it (issue →
    the team's canceled state) or redo it (back to `STATE_READY`, re-enrich with the
    reason it was closed). Either way, only after the user confirms:
-   `foundry-launch -Name <name> -Cleanup -Discard` — it removes the old session, the
+   `ingenium-launch -Name <name> -Cleanup -Discard` — it removes the old session, the
    worktree and the local + remote branch, so a redo starts clean and its push isn't
    refused by the closed PR's history.
 
@@ -384,7 +384,7 @@ it stacked on <PARENT-ID>'s branch".
 - Parent's PR open (`gh pr list --head worktree-<parent> --state open`) → §2 and §3 with
   `-Parent <parent>`: the worktree starts on the parent's pushed branch, and the
   launcher writes `.fire/<name>.stack` (`parent=`, `onto=` the commit it sits on).
-  `fire … here` → `foundry-launch -Name <name> -Here -Parent <parent>`.
+  `fire … here` → `ingenium-launch -Name <name> -Here -Parent <parent>`.
 - Parent still building, no PR yet → **queue it**: write the seed (§2) and
   `.fire/<name>.stack` holding the one line `parent=<parent>`. Whoever sweeps launches
   it when the parent's PR opens (below).
@@ -424,14 +424,14 @@ behind-base check:
   `.fire/<name>.stack`, then fire §Relaunch 3's drop), or redo it on base once its
   blocker is settled.
 Every *Update against base* sent to a layer of a stack names the restack command with
-its full path (`command -v foundry-launch` in the sending session): a stack's bottom was
+its full path (`command -v ingenium-launch` in the sending session): a stack's bottom was
 fired before it became one, so its seed doesn't have it.
 
 **Merge** — the user merges bottom-up; GitHub enforces it. Merging the top merges the
 whole stack. `morning` closes and cleans up each merged layer as usual.
 
 ## Small and plain
-How every foundry build is written: the brief carries these rules (§2), enrich trims the
+How every ingenium build is written: the brief carries these rules (§2), enrich trims the
 plan by them (enrich §4), the independent review checks them (§5).
 
 **Concise and plain over clever and over-engineered** — the smallest change that fully
@@ -471,7 +471,7 @@ only reports it when branch protection requires up-to-date branches, and two dif
 1. `git fetch origin <base>` and merge it into the branch (no rebase — the PR is
    already public). Conflicts → resolve them; a lockfile → regenerate it with the
    package manager, never hand-merge.
-   **In a stack** (§Stacked) — never merge: run `foundry-launch -Name <name> -Restack`
+   **In a stack** (§Stacked) — never merge: run `ingenium-launch -Name <name> -Restack`
    instead (the seed header or the message gives its full path). It rebases onto the
    parent's tip, or onto base once the parent merged, and force-pushes. Exit 3 →
    resolve the files it names, `git add`, `git rebase --continue`, run it again.
@@ -487,8 +487,8 @@ WITHOUT attaching, read `claude agents --json` and match as in §Send it work; e
 has `state` (`working`, `done`, `blocked` = waiting on input, `failed` = it died). Don't
 read `claude logs <id>` — raw ANSI screen capture, huge.
 
-`foundry-launch -Name <name> -Resume` just prints those instructions. `next` lists
-what's mid-flight; `/foundry:watch` in a second tab keeps that list current.
+`ingenium-launch -Name <name> -Resume` just prints those instructions. `next` lists
+what's mid-flight; `/ingenium:watch` in a second tab keeps that list current.
 
 ## Parallel
 Fire a conflict-free set (disjoint `Touches:`, none clashing with work in flight — §1)

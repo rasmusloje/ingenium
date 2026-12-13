@@ -1,15 +1,15 @@
 ---
 name: watch
 description: >-
-  The control tab — one board for everything foundry has in flight in this repo, kept
+  The control tab — one board for everything ingenium has in flight in this repo, kept
   current: it runs the reviews and fix rounds for the fired sessions and notifies you
   only when one needs you. Run it once in a second terminal tab and leave it open. Use
-  when the user says "foundry watch", "control tab", "watch what's in flight", "keep an
+  when the user says "ingenium watch", "control tab", "watch what's in flight", "keep an
   eye on the fired sessions". Danish: "kontrolfane", "hold øje med det der kører",
   "overvåg sessionerne". A one-off "what's in flight?" → next.
 ---
 
-# foundry · watch
+# ingenium · watch
 
 Fired sessions report here, not to the window they were fired from — so that window
 stays one conversation. This tab does the legwork (reviews, fix rounds, updates against
@@ -18,12 +18,12 @@ One control tab per repo: agent view is machine-wide, but config, Linear states 
 are per repo.
 
 ## 1. Load config
-As `next` §1 — the same keys and the same foundry set. Missing or holding
-`<placeholders>` → `/foundry:setup` first, and stop. Reply in the user's language (fall
+As `next` §1 — the same keys and the same ingenium set. Missing or holding
+`<placeholders>` → `/ingenium:setup` first, and stop. Reply in the user's language (fall
 back to `LANGUAGE`).
 
 ## 2. Sweep
-Every issue of your foundry set in `STATE_FIRING` / `STATE_REVIEW`, and every open PR
+Every issue of your ingenium set in `STATE_FIRING` / `STATE_REVIEW`, and every open PR
 whose head is a `worktree-<slug>` branch — not only the ones the watch just reported.
 One call reads all the PRs:
 ```
@@ -111,16 +111,16 @@ again with commits newer than its latest verdict → its round finished while th
 ran. The watch reports changes from what it saw last (`done`), so it would stay silent —
 sweep that issue again (§2) before sleeping.
 
-Run `foundry-launch -Watch` with Bash `run_in_background: true` — one watch for every
+Run `ingenium-launch -Watch` with Bash `run_in_background: true` — one watch for every
 fired session in the repo; never start a second while one runs. It polls every 20 s
-(`FOUNDRY_WATCH_INTERVAL` overrides) and exits with a `foundry-watch <name>: <state>`
+(`INGENIUM_WATCH_INTERVAL` overrides) and exits with an `ingenium-watch <name>: <state>`
 line per session that is new, `done`, `blocked`, `failed` or `gone`, and a line per
 event on a fired branch's PR: `pr #88 opened`, `pr #88 head 1a2b3c4`,
 `pr #88 checks success|failure`, `pr #88 merged|closed`. When it returns → §2 again.
-`foundry-watch: error` → agent view or `gh` can't be read: say so and stop looping.
+`ingenium-watch: error` → agent view or `gh` can't be read: say so and stop looping.
 
 The user can type here at any time ("relaunch <ISSUE>", "fix the comments on <ISSUE>"):
 do it with fire's procedures, then print the board again.
 
 Closing this tab loses nothing: review and fix-loop state live on the PR, so `next`,
-`morning` or the next `/foundry:watch` carry on from there.
+`morning` or the next `/ingenium:watch` carry on from there.
