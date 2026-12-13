@@ -93,6 +93,18 @@ would settle it). ✅ and ⚠ → comment on the issue `ingenium verified: <✅|
   label if absent) and comment `ingenium autopilot miss: <why> — <date>` — once per
   issue: already labelled → skip.
 
+**Did it pay off?** Working isn't the same as worth it. Issues in your set in `STATE_DONE`,
+completed 7–37 days ago, with a settled `**Value:** <who> — <before> → <after>` line and no
+`ingenium value:` comment yet: did that person get the `<after>`? Same sources and the
+same read-only rules as above. That the new path is hit or error-free is not the answer;
+the change the line promised is.
+- **reached** / **not reached** → comment `ingenium value: <reached|not reached> — <the
+  evidence, one line> — <date>`. Not reached → offer to capture an `Observation`, as for a ⚠.
+  It is never an autopilot miss: the build did what the plan said.
+- **can't tell yet** → no comment, not in the brief; it's retried. Day 30 or later and still no
+  answer → comment `ingenium value: can't tell — <what would have settled it> — <date>`
+  and name it once in the brief.
+
 ## 4. Due
 Open issues in your set with a due date ≤ today + `DUE_SOON_DAYS`, overdue first; for
 each, its stage and the one next action (enrich / fire / review the PR / blocked by X).
@@ -149,9 +161,10 @@ unanswered `ingenium question:`, or came from a morning ⚠ (its `**Source:**` s
 Tight, in the user's language (fall back to `LANGUAGE`), sections in this order, empty
 ones omitted:
 1. **⚠ Looks broken** — the suspects, with evidence.
-2. **Due** — overdue / today / soon.
-3. **Waiting on you** — PRs, answers, leftover work, closed PRs, blocked sessions.
-4. **Autopilot fired** — what launched, each with the one-line "why it's safe".
-5. **Quick to enrich** — the easy ones, as a ready `/ingenium:batch` line.
-6. One line for the rest: "✅ N verified fine · N merged → Done, cleaned up · N being
+2. **Didn't pay off** — value not reached, with evidence; what 30 days couldn't settle.
+3. **Due** — overdue / today / soon.
+4. **Waiting on you** — PRs, answers, leftover work, closed PRs, blocked sessions.
+5. **Autopilot fired** — what launched, each with the one-line "why it's safe".
+6. **Quick to enrich** — the easy ones, as a ready `/ingenium:batch` line.
+7. One line for the rest: "✅ N verified fine · N paid off · N merged → Done, cleaned up · N being
    fixed · N updating against base".
