@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- Source of pipeline-light.png and pipeline-dark.png. Render each with headless Chrome:
+     chrome --headless --hide-scrollbars --default-background-color=00000000 --virtual-time-budget=5000
+       --window-size=880,336 --force-device-scale-factor=2 --screenshot=pipeline-dark.png "file:///<path>/pipeline.html#dark" -->
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@700&display=block">
+<style>
+  :root { --ink: #24211E; --soft: #645D55; --line: #D9D2C8; --hot: #E8590C; --hot-text: #C2470A; }
+  :root.dark { --ink: #F1ECE4; --soft: #A79F95; --line: #3A3835; --hot: #FF7A2F; --hot-text: #FF8E4D; }
+  body { margin: 0; width: 880px; height: 336px; position: relative; color: var(--ink); font: 400 15px/20px Barlow, sans-serif }
+  svg { position: absolute; inset: 0 }
+  svg text { font: 500 14px Barlow, sans-serif; fill: var(--soft); text-anchor: middle }
+  .stages { position: absolute; top: 114px; left: 8px; display: grid; grid-template-columns: repeat(5, 160px); column-gap: 16px }
+  h2 { margin: 0; font: 700 27px/30px "Barlow Semi Condensed", sans-serif }
+  .state { color: var(--soft); font-weight: 500 }
+  p { margin: 10px 0 0; height: 94px }
+  .you { border-top: 1px solid var(--line); padding-top: 10px; font-weight: 600; color: var(--hot-text) }
+  .none { color: var(--soft); font-weight: 500 }
+</style>
+<script>if (location.hash === "#dark") document.documentElement.className = "dark"</script>
+<svg width="880" height="110" fill="none">
+  <path d="M19 86H536M558 86H723" stroke="var(--hot)" stroke-width="6" stroke-linecap="round"/>
+  <path d="M40 76C62 38 150 38 178 72" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 5"/>
+  <path d="M178 72l-1 -11M178 72l-11 -4" stroke="var(--soft)" stroke-width="2" stroke-linecap="round"/>
+  <text x="112" y="16">optional: investigate,</text><text x="112" y="33">explore or propose</text>
+  <path d="M538 72C514 38 426 38 392 72" stroke="var(--hot)" stroke-width="2"/>
+  <path d="M392 72l1 -11M392 72l11 -4" stroke="var(--hot)" stroke-width="2" stroke-linecap="round"/>
+  <text x="465" y="33">findings, max 2 rounds</text>
+  <g fill="var(--hot)"><circle cx="19" cy="86" r="11"/><circle cx="195" cy="86" r="11"/><circle cx="371" cy="86" r="11"/><circle cx="723" cy="86" r="11"/></g>
+  <circle cx="547" cy="86" r="9" stroke="var(--hot)" stroke-width="4"/>
+</svg>
+<div class="stages">
+  <div><h2>Capture</h2><div class="state">Backlog</div><p>A loose thought becomes a Linear issue, checked for duplicates and assigned to you.</p><div class="you">You say it</div></div>
+  <div><h2>Enrich</h2><div class="state">Todo</div><p>Reads the repo, writes the plan. Asks only about UI, data model, security and system design.</p><div class="you">You sign off the plan</div></div>
+  <div><h2>Fire</h2><div class="state">In Progress</div><p>A background session in its own worktree. Tests first, then a QA gate, then a PR with proof.</p><div class="you">You say go</div></div>
+  <div><h2>Review</h2><div class="state">In Review</div><p>A fresh agent that never saw the build runs the branch and judges every acceptance criterion.</p><div class="you none">Only if it gets stuck</div></div>
+  <div><h2>Merge</h2><div class="state">Done</div><p>The morning brief closes the issue, cleans up, and a week later checks if it paid off.</p><div class="you">You merge</div></div>
+</div>
