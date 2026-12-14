@@ -103,8 +103,8 @@ redundant.
 
 ## What ingenium actually is
 
-A thin **spine** that runs in your product repo. It owns the two integrations nobody
-else does — capturing into Linear and firing a seeded worktree — and keeps the rest
+A thin **spine** that runs in your product repo. It owns two integrations —
+capturing into Linear and firing a seeded worktree — and keeps the rest
 small: its own interview for the human-gated decisions (a `/grilling` or
 `/domain-modeling` round is suggested when a spec stays uncertain), one build rule every
 fired session carries — **small and plain**: concise and plain over clever and
