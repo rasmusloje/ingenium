@@ -98,3 +98,5 @@ model, not a sandbox: read a PR before you merge it.
 ## License
 
 [MIT](LICENSE)
+
+The "small and plain" build rule is adapted from [ponytail](https://github.com/DietrichGebert/ponytail) (MIT, © 2026 DietrichGebert).
