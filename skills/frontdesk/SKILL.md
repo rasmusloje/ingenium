@@ -26,7 +26,6 @@ understood the same way. Reply in the user's language.
 | start building ONE ready issue (add "here" to build it in this tab) | `fire` |
 | keep an eye on everything in flight, from one tab | `watch` |
 | turn changes already made (on main, exploring) into a PR | `cast` |
-| drive a big multi-part task to the end with subagents (not one issue → one PR) | `orchestrator` |
 | know what to do right now / what's in flight / blocked | `next` |
 | start the day: what shipped, what's broken, what's due, autopilot | `morning` |
 | find the issues about a topic, and how ready each is | `find` |
