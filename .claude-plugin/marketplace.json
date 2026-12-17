@@ -8,6 +8,5 @@
       "source": { "source": "url", "url": "https://github.com/rasmusloje/ingenium.git" },
       "homepage": "https://github.com/rasmusloje/ingenium"
     }
-  ],
-  "renames": { "foundry": "ingenium" }
+  ]
 }

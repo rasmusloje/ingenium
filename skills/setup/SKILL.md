@@ -13,26 +13,6 @@ description: >-
 Write `ingenium.config` at the product-repo root and prepare your team's Linear
 taxonomy. Run first, once per repo (the config is gitignored; your data lives in Linear).
 
-## Coming from foundry
-ingenium was called foundry before 1.0.0. `foundry.config` exists and `ingenium.config`
-doesn't → offer to move this repo over instead of running the interview; on a yes:
-1. **What's in flight first.** Comments headed `foundry …` are no longer read. Show the
-   issues in `STATE_FIRING` / `STATE_REVIEW` (their PRs get a fresh review) and the
-   captures with an unanswered `foundry question:` (re-post each as `ingenium question:`,
-   or autopilot would take it for an answered one). Autopilot misses aren't carried over:
-   recommend `AUTOPILOT_MAX = 0` for two weeks when there are any in the last 14 days.
-2. Add `ingenium.config` to `.gitignore` **before** the file exists and keep the
-   `foundry.config` line: both hold a login and Linear ids.
-3. Copy `foundry.config` to `ingenium.config` (values unchanged). The old file stays until
-   the user deletes it.
-4. `.claude/foundry-morning.md` → `git mv` to `.claude/ingenium-morning.md`. Committed, so
-   it's the user's to commit; scripts and folders it names keep their names.
-5. Linear: the label group `Foundry Type` is shared by the whole team. Rename it to
-   `Ingenium Type` (same labels, so no issue loses one) only on the user's yes — teammates
-   still on foundry look for the old name. `AUTO_LABELS` stay as they are.
-
-Then stop: §0–§10 aren't needed.
-
 ## 0. Prereqs — the enrich toolchain
 Recommended, not required: mattpocock-skills (`grilling`, `domain-modeling`). ingenium
 never invokes them — enrich §3 spells out its own method — but enrich suggests one when
